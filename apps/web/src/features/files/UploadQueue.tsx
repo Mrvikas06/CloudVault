@@ -1,4 +1,4 @@
-import { CheckCircle2, ChevronDown, ChevronUp, Loader2, X } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ChevronUp, Loader2, RotateCcw, X } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { formatBytes } from '@/lib/format';
@@ -8,6 +8,7 @@ import { UploadProgressBar } from './UploadProgressBar';
 export function UploadQueue() {
   const items = useUploadStore((s) => s.items);
   const cancelUpload = useUploadStore((s) => s.cancelUpload);
+  const retryUpload = useUploadStore((s) => s.retryUpload);
   const clearCompleted = useUploadStore((s) => s.clearCompleted);
   const [collapsed, setCollapsed] = useState(false);
 
@@ -105,6 +106,17 @@ export function UploadQueue() {
                     className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-xs text-muted-foreground hover:bg-surface-hover hover:text-foreground"
                   >
                     <X className="h-3 w-3" />
+                  </button>
+                )}
+
+                {(item.status === 'error' || item.status === 'cancelled') && (
+                  <button
+                    type="button"
+                    onClick={() => retryUpload(item.id)}
+                    aria-label={`Retry upload for ${item.fileName}`}
+                    className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-xs text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                  >
+                    <RotateCcw className="h-3 w-3" />
                   </button>
                 )}
               </div>
