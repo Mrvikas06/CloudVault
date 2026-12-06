@@ -1,5 +1,5 @@
-import { type RegisterInput, type User } from '@cloudvault/shared';
-import { hashPassword } from '../../lib/password.js';
+import { type LoginInput, type RegisterInput, type User } from '@cloudvault/shared';
+import { hashPassword, verifyPassword } from '../../lib/password.js';
 import { AppError } from '../../middleware/error-handler.js';
 import { toPublicUser, type UserRepository } from '../users/user.repository.js';
 
@@ -27,6 +27,20 @@ export function createAuthService({ userRepo }: AuthServiceDeps) {
       });
 
       return { user: toPublicUser(created) };
+    },
+
+    async login(input: LoginInput): Promise<{ user: User }> {
+      const user = await userRepo.findByEmail(input.email);
+      if (!user) {
+        throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
+      }
+
+      const valid = await verifyPassword(input.password, user.passwordHash);
+      if (!valid) {
+        throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
+      }
+
+      return { user: toPublicUser(user) };
     },
   };
 }

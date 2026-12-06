@@ -1,4 +1,4 @@
-import { registerSchema } from '@cloudvault/shared';
+import { loginSchema, registerSchema } from '@cloudvault/shared';
 import { Router } from 'express';
 import { validateRequest } from '../../middleware/validate.js';
 import { drizzleUserRepository } from '../users/user.repository.js';
@@ -12,6 +12,7 @@ export function createAuthRouter(
   const controller = createAuthController(authService);
 
   router.post('/register', validateRequest({ body: registerSchema }), controller.register);
+  router.post('/login', validateRequest({ body: loginSchema }), controller.login);
 
   return router;
 }
