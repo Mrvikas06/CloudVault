@@ -1,0 +1,104 @@
+import { type FileItem } from '@cloudvault/shared';
+import { and, desc, eq, lt } from 'drizzle-orm';
+import { db } from '../../db/index.js';
+import { type FileRecord, files } from '../../db/schema/files.js';
+
+export interface CreateFileInput {
+  ownerId: string;
+  name: string;
+  storageKey: string;
+  mimeType: string;
+  sizeBytes: number;
+}
+
+export interface FileRepository {
+  create(input: CreateFileInput): Promise<FileRecord>;
+  findByIdForOwner(id: string, ownerId: string): Promise<FileRecord | null>;
+  listReadyByOwner(ownerId: string): Promise<FileRecord[]>;
+  markReady(id: string, actualSizeBytes: number): Promise<FileRecord>;
+  markFailed(id: string): Promise<void>;
+  findStalePending(olderThan: Date): Promise<FileRecord[]>;
+}
+
+export function toFileItem(record: FileRecord): FileItem {
+  return {
+    id: record.id,
+    ownerId: record.ownerId,
+    name: record.name,
+    mimeType: record.mimeType,
+    sizeBytes: record.sizeBytes,
+    status: record.status,
+    createdAt: record.createdAt.toISOString(),
+    updatedAt: record.updatedAt.toISOString(),
+  };
+}
+
+export const drizzleFileRepository: FileRepository = {
+  async create(input) {
+    const [row] = await db
+      .insert(files)
+      .values({
+        ownerId: input.ownerId,
+        name: input.name,
+        storageKey: input.storageKey,
+        mimeType: input.mimeType,
+        sizeBytes: input.sizeBytes,
+        status: 'pending',
+      })
+      .returning();
+    if (!row) {
+      throw new Error('Failed to create file record');
+    }
+    return row;
+  },
+
+  async findByIdForOwner(id, ownerId) {
+    const [row] = await db
+      .select()
+      .from(files)
+      .where(and(eq(files.id, id), eq(files.ownerId, ownerId), eq(files.isDeleted, false)))
+      .limit(1);
+    return row ?? null;
+  },
+
+  async listReadyByOwner(ownerId) {
+    return db
+      .select()
+      .from(files)
+      .where(and(eq(files.ownerId, ownerId), eq(files.status, 'ready'), eq(files.isDeleted, false)))
+      .orderBy(desc(files.createdAt));
+  },
+
+  async markReady(id, actualSizeBytes) {
+    const [row] = await db
+      .update(files)
+      .set({
+        status: 'ready',
+        sizeBytes: actualSizeBytes,
+        updatedAt: new Date(),
+      })
+      .where(eq(files.id, id))
+      .returning();
+    if (!row) {
+      throw new Error('Failed to mark file ready');
+    }
+    return row;
+  },
+
+  async markFailed(id) {
+    await db
+      .update(files)
+      .set({
+        status: 'failed',
+        updatedAt: new Date(),
+      })
+      .where(eq(files.id, id));
+  },
+
+  async findStalePending(olderThan) {
+    return db
+      .select()
+      .from(files)
+      .where(and(eq(files.status, 'pending'), lt(files.createdAt, olderThan)));
+  },
+};

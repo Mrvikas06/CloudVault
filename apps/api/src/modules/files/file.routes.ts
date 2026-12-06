@@ -1,0 +1,29 @@
+import { presignUploadSchema } from '@cloudvault/shared';
+import { Router } from 'express';
+import { requireAuth } from '../../middleware/auth.js';
+import { validateRequest } from '../../middleware/validate.js';
+import { s3StorageService } from '../storage/storage.service.js';
+import { drizzleUserRepository } from '../users/user.repository.js';
+import { createFileController } from './file.controller.js';
+import { drizzleFileRepository } from './file.repository.js';
+import { createFileService } from './file.service.js';
+
+export function createFileRouter(
+  fileService = createFileService({
+    fileRepo: drizzleFileRepository,
+    userRepo: drizzleUserRepository,
+    storage: s3StorageService,
+  }),
+): Router {
+  const router = Router();
+  const controller = createFileController(fileService);
+
+  router.use(requireAuth);
+
+  router.get('/', controller.list);
+  router.post('/presign', validateRequest({ body: presignUploadSchema }), controller.presignUpload);
+
+  return router;
+}
+
+export const fileRouter: Router = createFileRouter();

@@ -1,5 +1,5 @@
 import { type User } from '@cloudvault/shared';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import { type UserRecord, users } from '../../db/schema/users.js';
 
@@ -13,6 +13,7 @@ export interface UserRepository {
   findByEmail(email: string): Promise<UserRecord | null>;
   findById(id: string): Promise<UserRecord | null>;
   create(input: CreateUserInput): Promise<UserRecord>;
+  incrementStorageUsed(userId: string, deltaBytes: number): Promise<void>;
 }
 
 export function toPublicUser(record: UserRecord): User {
@@ -50,5 +51,15 @@ export const drizzleUserRepository: UserRepository = {
       throw new Error('Failed to create user');
     }
     return row;
+  },
+
+  async incrementStorageUsed(userId, deltaBytes) {
+    await db
+      .update(users)
+      .set({
+        storageUsedBytes: sql`${users.storageUsedBytes} + ${deltaBytes}`,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId));
   },
 };

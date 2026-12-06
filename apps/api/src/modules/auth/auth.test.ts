@@ -37,6 +37,12 @@ function createInMemoryRepos() {
       usersMap.set(record.id, record);
       return record;
     },
+    async incrementStorageUsed(userId, deltaBytes) {
+      const user = usersMap.get(userId);
+      if (user) {
+        user.storageUsedBytes += deltaBytes;
+      }
+    },
   };
 
   const refreshRepo: RefreshTokenRepository = {

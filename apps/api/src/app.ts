@@ -5,10 +5,12 @@ import helmet from 'helmet';
 import { config } from './config/index.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { authRouter as defaultAuthRouter } from './modules/auth/auth.routes.js';
+import { fileRouter as defaultFileRouter } from './modules/files/file.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 
 export interface AppDependencies {
   authRouter?: Router;
+  fileRouter?: Router;
 }
 
 export function createApp(deps: AppDependencies = {}): Express {
@@ -26,6 +28,7 @@ export function createApp(deps: AppDependencies = {}): Express {
 
   app.use('/api/health', healthRouter);
   app.use('/api/auth', deps.authRouter ?? defaultAuthRouter);
+  app.use('/api/files', deps.fileRouter ?? defaultFileRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
