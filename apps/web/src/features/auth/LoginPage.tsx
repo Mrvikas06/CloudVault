@@ -1,13 +1,19 @@
 import { AlertCircle, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { ApiRequestError } from '@/lib/api-client';
+import { useAuthStore } from '@/stores/auth.store';
+import { loginRequest } from './auth.api';
 import { AuthLayout } from './AuthLayout';
 import { type FieldErrors, validateLoginForm } from './validation';
 
 export function LoginPage() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const setAuth = useAuthStore((s) => s.setAuth);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -27,7 +33,18 @@ export function LoginPage() {
 
     setFieldErrors({});
     setIsSubmitting(true);
-    setIsSubmitting(false);
+    try {
+      const response = await loginRequest({ email: email.trim(), password });
+      setAuth(response.user, response.accessToken);
+      const from = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname;
+      navigate(from || '/', { replace: true });
+    } catch (err) {
+      setServerError(
+        err instanceof ApiRequestError ? err.message : 'Unable to sign in. Please try again.',
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (

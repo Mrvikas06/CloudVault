@@ -1,15 +1,20 @@
 import { AlertCircle, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { ApiRequestError } from '@/lib/api-client';
+import { useAuthStore } from '@/stores/auth.store';
+import { registerRequest } from './auth.api';
 import { AuthLayout } from './AuthLayout';
 import { type FieldErrors, validateRegisterForm } from './validation';
 
 type RegisterField = 'name' | 'email' | 'password' | 'confirmPassword';
 
 export function RegisterPage() {
+  const navigate = useNavigate();
+  const setAuth = useAuthStore((s) => s.setAuth);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -37,7 +42,23 @@ export function RegisterPage() {
 
     setFieldErrors({});
     setIsSubmitting(true);
-    setIsSubmitting(false);
+    try {
+      const response = await registerRequest({
+        name: name.trim(),
+        email: email.trim(),
+        password,
+      });
+      setAuth(response.user, response.accessToken);
+      navigate('/', { replace: true });
+    } catch (err) {
+      setServerError(
+        err instanceof ApiRequestError
+          ? err.message
+          : 'Unable to create account. Please try again.',
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (

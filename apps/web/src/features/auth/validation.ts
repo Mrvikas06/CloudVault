@@ -1,9 +1,13 @@
 import { loginSchema, registerSchema } from '@cloudvault/shared';
-import { type ZodIssue } from 'zod';
 
 export type FieldErrors<T extends string> = Partial<Record<T, string>>;
 
-function mapIssues<T extends string>(issues: ZodIssue[]): FieldErrors<T> {
+interface IssueLike {
+  path: Array<string | number>;
+  message: string;
+}
+
+function mapIssues<T extends string>(issues: IssueLike[]): FieldErrors<T> {
   const errors: FieldErrors<T> = {};
   for (const issue of issues) {
     const field = issue.path[0] as T | undefined;
