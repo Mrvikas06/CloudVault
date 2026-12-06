@@ -37,6 +37,7 @@ interface UploadState {
   enqueueFiles: (files: File[]) => void;
   cancelUpload: (id: string) => void;
   retryUpload: (id: string) => void;
+  dismissUpload: (id: string) => void;
   clearCompleted: () => void;
 }
 
@@ -295,6 +296,11 @@ export const useUploadStore = create<UploadState>((set, get) => ({
       ),
     }));
     processQueue();
+  },
+  dismissUpload: (id) => {
+    set((s) => ({
+      items: s.items.filter((i) => i.id !== id),
+    }));
   },
   clearCompleted: () => {
     set((s) => ({
