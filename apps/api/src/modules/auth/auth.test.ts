@@ -95,9 +95,13 @@ function createTestApp(rateLimitMax?: number) {
   return createApp({ authRouter });
 }
 
-function extractCookie(setCookieHeader: string[] | undefined, name: string): string | undefined {
+function extractCookie(
+  setCookieHeader: string | string[] | undefined,
+  name: string,
+): string | undefined {
   if (!setCookieHeader) return undefined;
-  return setCookieHeader.find((c) => c.startsWith(`${name}=`));
+  const list = Array.isArray(setCookieHeader) ? setCookieHeader : [setCookieHeader];
+  return list.find((c) => c.startsWith(`${name}=`));
 }
 
 describe('Auth API', () => {
