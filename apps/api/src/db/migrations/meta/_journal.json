@@ -8,6 +8,13 @@
       "when": 1796571841834,
       "tag": "0000_right_talisman",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796575727938,
+      "tag": "0001_needy_blur",
+      "breakpoints": true
     }
   ]
 }
