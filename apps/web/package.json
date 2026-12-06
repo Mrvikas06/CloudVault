@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@cloudvault/shared": "workspace:*",
     "@tanstack/react-query": "^5.74.0",
     "lucide-react": "^0.503.0",
     "react": "^19.1.0",

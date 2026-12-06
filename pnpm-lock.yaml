@@ -218,6 +218,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@cloudvault/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       cookie-parser:
         specifier: ^1.4.7
         version: 1.4.7
@@ -264,6 +267,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@cloudvault/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@tanstack/react-query':
         specifier: ^5.74.0
         version: 5.108.5(@types/react@19.3.3)(react@19.3.1)
@@ -301,6 +307,16 @@ importers:
       vite:
         specifier: ^6.3.3
         version: 6.4.6(@types/node@22.20.7)(tsx@4.23.15)(yaml@2.9.1)
+      vitest:
+        specifier: ^3.1.2
+        version: 3.2.7(@types/node@22.20.7)(jsdom@26.1.0)(tsx@4.23.15)(yaml@2.9.1)
+
+  packages/shared:
+    dependencies:
+      zod:
+        specifier: ^3.24.4
+        version: 3.25.76
+    devDependencies:
       vitest:
         specifier: ^3.1.2
         version: 3.2.7(@types/node@22.20.7)(jsdom@26.1.0)(tsx@4.23.15)(yaml@2.9.1)
