@@ -9,6 +9,7 @@ import { getCurrentUserRequest } from '@/features/auth/auth.api';
 import { useAuthStore } from '@/stores/auth.store';
 import { useUploadStore } from '@/stores/upload.store';
 import { Dropzone } from './Dropzone';
+import { FileGridView } from './FileGridView';
 import { FileListView } from './FileListView';
 import { listFilesRequest } from './files.api';
 import { UploadQueue } from './UploadQueue';
@@ -19,7 +20,7 @@ interface DriveWorkspaceProps {
   viewMode: ViewMode;
 }
 
-export function DriveWorkspace({ section, searchQuery }: DriveWorkspaceProps) {
+export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspaceProps) {
   const queryClient = useQueryClient();
   const enqueueFiles = useUploadStore((s) => s.enqueueFiles);
   const setOnFileCompleted = useUploadStore((s) => s.setOnFileCompleted);
@@ -72,6 +73,8 @@ export function DriveWorkspace({ section, searchQuery }: DriveWorkspaceProps) {
         </div>
       ) : filteredFiles.length === 0 ? (
         <EmptyWorkspace section={section} searchQuery={searchQuery} />
+      ) : viewMode === 'grid' ? (
+        <FileGridView files={filteredFiles} />
       ) : (
         <FileListView files={filteredFiles} />
       )}
