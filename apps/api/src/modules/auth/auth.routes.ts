@@ -1,5 +1,6 @@
 import { loginSchema, registerSchema } from '@cloudvault/shared';
 import { Router } from 'express';
+import { requireAuth } from '../../middleware/auth.js';
 import { type AuthRateLimitOptions, createAuthRateLimiter } from '../../middleware/rate-limit.js';
 import { validateRequest } from '../../middleware/validate.js';
 import { drizzleUserRepository } from '../users/user.repository.js';
@@ -27,6 +28,7 @@ export function createAuthRouter(
   router.post('/login', authRateLimiter, validateRequest({ body: loginSchema }), controller.login);
   router.post('/refresh', authRateLimiter, controller.refresh);
   router.post('/logout', controller.logout);
+  router.get('/me', requireAuth, controller.me);
 
   return router;
 }

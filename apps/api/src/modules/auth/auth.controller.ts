@@ -1,6 +1,7 @@
 import type { LoginInput, RegisterInput } from '@cloudvault/shared';
 import type { NextFunction, Request, Response } from 'express';
 import { config } from '../../config/index.js';
+import { AppError } from '../../middleware/error-handler.js';
 import type { AuthService } from './auth.service.js';
 
 function setRefreshCookie(res: Response, token: string): void {
@@ -64,6 +65,18 @@ export function createAuthController(authService: AuthService) {
         await authService.logout(rawToken);
         clearRefreshCookie(res);
         res.status(204).send();
+      } catch (err) {
+        next(err);
+      }
+    },
+
+    async me(req: Request, res: Response, next: NextFunction): Promise<void> {
+      try {
+        if (!req.user) {
+          throw new AppError(401, 'UNAUTHORIZED', 'Authentication required');
+        }
+        const user = await authService.getCurrentUser(req.user.id);
+        res.status(200).json({ user });
       } catch (err) {
         next(err);
       }

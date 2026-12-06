@@ -1,5 +1,10 @@
 import crypto from 'node:crypto';
-import { type AuthResponse, type LoginInput, type RegisterInput } from '@cloudvault/shared';
+import {
+  type AuthResponse,
+  type LoginInput,
+  type RegisterInput,
+  type User,
+} from '@cloudvault/shared';
 import { config } from '../../config/index.js';
 import { signAccessToken } from '../../lib/jwt.js';
 import { hashPassword, verifyPassword } from '../../lib/password.js';
@@ -24,7 +29,7 @@ export function createAuthService({ userRepo, refreshRepo }: AuthServiceDeps) {
   async function issueSession(
     userId: string,
     email: string,
-    familyId = crypto.randomUUID(),
+    familyId: string = crypto.randomUUID(),
   ): Promise<{ accessToken: string; refreshToken: string }> {
     const refreshToken = crypto.randomBytes(48).toString('base64url');
     const tokenHash = hashRefreshToken(refreshToken);
@@ -117,6 +122,14 @@ export function createAuthService({ userRepo, refreshRepo }: AuthServiceDeps) {
       if (!rawRefreshToken) return;
       const tokenHash = hashRefreshToken(rawRefreshToken);
       await refreshRepo.revokeByTokenHash(tokenHash);
+    },
+
+    async getCurrentUser(userId: string): Promise<User> {
+      const record = await userRepo.findById(userId);
+      if (!record) {
+        throw new AppError(404, 'USER_NOT_FOUND', 'User account not found');
+      }
+      return toPublicUser(record);
     },
   };
 }

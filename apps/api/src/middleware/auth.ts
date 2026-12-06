@@ -7,9 +7,12 @@ export interface AuthenticatedUser {
   email: string;
 }
 
-declare module 'express-serve-static-core' {
-  interface Request {
-    user?: AuthenticatedUser;
+declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
+  namespace Express {
+    interface Request {
+      user?: AuthenticatedUser;
+    }
   }
 }
 
