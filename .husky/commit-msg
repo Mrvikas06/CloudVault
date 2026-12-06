@@ -1,0 +1,5 @@
+MSG=$(head -n1 "$1" | tr -d '\r')
+if ! printf '%s' "$MSG" | grep -Eq '^[A-Za-z0-9]+( [A-Za-z0-9]+){1,2}$'; then
+  echo "Commit message must be 2 to 3 plain words without punctuation: '$MSG'"
+  exit 1
+fi
