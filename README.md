@@ -42,6 +42,30 @@ pnpm dev
 - `pnpm test` — run unit and integration tests
 - `pnpm format` — format files with Prettier
 
+## Project Structure
+
+```text
+CloudVault/
+├── apps/
+│   ├── api/                 # Express 5 modular monolith (auth, files, storage, users, health)
+│   │   └── src/
+│   │       ├── config/      # Zod-validated environment configuration
+│   │       ├── db/          # Drizzle ORM client, schemas, and SQL migrations
+│   │       ├── lib/         # Password hashing & JWT utilities
+│   │       ├── middleware/  # Auth, validation, rate limiting, error handling
+│   │       └── modules/     # Feature modules (routes, controller, service, repository)
+│   └── web/                 # React 19 + Vite + Tailwind + shadcn/ui frontend
+│       └── src/
+│           ├── components/  # Layout shell & shadcn/ui primitives
+│           ├── features/    # Feature modules (auth, files)
+│           ├── lib/         # API client & formatting helpers
+│           ├── stores/      # Zustand state stores (auth, theme, upload)
+│           └── styles/      # Design tokens & base typography
+├── packages/
+│   └── shared/              # Shared Zod schemas, constants, and TypeScript types
+└── docs/                    # Architecture documentation
+```
+
 ## Documentation
 
 - [Authentication Architecture](docs/auth.md)
