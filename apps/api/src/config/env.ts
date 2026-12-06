@@ -10,10 +10,15 @@ const envSchema = z.object({
     .default('postgresql://cloudvault:cloudvault_dev@localhost:5432/cloudvault'),
   REDIS_URL: z.string().min(1).default('redis://localhost:6379'),
   S3_ENDPOINT: z.string().min(1).default('http://localhost:9000'),
+  S3_PUBLIC_ENDPOINT: z.string().min(1).optional(),
   S3_REGION: z.string().min(1).default('us-east-1'),
   S3_BUCKET: z.string().min(1).default('cloudvault'),
   S3_ACCESS_KEY: z.string().min(1).default('cloudvault'),
   S3_SECRET_KEY: z.string().min(1).default('cloudvault_minio'),
+  S3_FORCE_PATH_STYLE: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((v) => v !== 'false'),
   JWT_SECRET: z.string().min(32).default('dev-only-jwt-secret-change-in-production-min-32-chars'),
   JWT_ACCESS_TTL: z.string().min(1).default('15m'),
   JWT_REFRESH_TTL_DAYS: z.coerce.number().int().positive().default(7),
