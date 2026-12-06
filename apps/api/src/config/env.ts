@@ -15,14 +15,29 @@ const envSchema = z.object({
   S3_ACCESS_KEY: z.string().min(1).default('cloudvault'),
   S3_SECRET_KEY: z.string().min(1).default('cloudvault_minio'),
   JWT_SECRET: z.string().min(32).default('dev-only-jwt-secret-change-in-production-min-32-chars'),
+  JWT_ACCESS_TTL: z.string().min(1).default('15m'),
+  JWT_REFRESH_TTL_DAYS: z.coerce.number().int().positive().default(7),
+  BCRYPT_ROUNDS: z.coerce.number().int().min(4).max(15).default(12),
+  COOKIE_SECURE: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((v) => v === 'true'),
+  RATE_LIMIT_WINDOW_MS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(15 * 60 * 1000),
+  RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
   CORS_ORIGIN: z.string().min(1).default('http://localhost:5173'),
 });
 
-const parsed = envSchema.safeParse(process.env);
-
-if (!parsed.success) {
-  console.error('Invalid environment configuration:', parsed.error.flatten().fieldErrors);
-  process.exit(1);
+export function loadEnv(raw: NodeJS.ProcessEnv = process.env) {
+  const parsed = envSchema.safeParse(raw);
+  if (!parsed.success) {
+    console.error('Invalid environment configuration:', parsed.error.flatten().fieldErrors);
+    process.exit(1);
+  }
+  return parsed.data;
 }
 
-export const env = parsed.data;
+export const env = loadEnv();

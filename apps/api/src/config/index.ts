@@ -1,0 +1,33 @@
+import { env } from './env.js';
+
+export const config = {
+  isProduction: env.NODE_ENV === 'production',
+  isTest: env.NODE_ENV === 'test',
+  port: env.PORT,
+  corsOrigin: env.CORS_ORIGIN,
+  db: {
+    url: env.DATABASE_URL,
+  },
+  redis: {
+    url: env.REDIS_URL,
+  },
+  s3: {
+    endpoint: env.S3_ENDPOINT,
+    region: env.S3_REGION,
+    bucket: env.S3_BUCKET,
+    accessKey: env.S3_ACCESS_KEY,
+    secretKey: env.S3_SECRET_KEY,
+  },
+  auth: {
+    jwtSecret: env.JWT_SECRET,
+    accessTokenTtl: env.JWT_ACCESS_TTL,
+    refreshTokenTtlDays: env.JWT_REFRESH_TTL_DAYS,
+    bcryptRounds: env.NODE_ENV === 'test' ? 4 : env.BCRYPT_ROUNDS,
+    refreshCookieName: 'cv_refresh_token',
+    cookieSecure: env.COOKIE_SECURE ?? env.NODE_ENV === 'production',
+  },
+  rateLimit: {
+    windowMs: env.RATE_LIMIT_WINDOW_MS,
+    max: env.RATE_LIMIT_MAX,
+  },
+} as const;
