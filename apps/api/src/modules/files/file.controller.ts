@@ -94,5 +94,17 @@ export function createFileController(fileService: FileService) {
         next(err);
       }
     },
+
+    async presignDownload(req: Request, res: Response, next: NextFunction): Promise<void> {
+      try {
+        const result = await fileService.getPresignedDownload(
+          getUserId(req),
+          req.params.id as string,
+        );
+        res.status(200).json(result);
+      } catch (err) {
+        next(err);
+      }
+    },
   };
 }

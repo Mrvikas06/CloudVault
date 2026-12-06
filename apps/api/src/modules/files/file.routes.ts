@@ -7,6 +7,7 @@ import {
   presignUploadSchema,
 } from '@cloudvault/shared';
 import { Router } from 'express';
+import { z } from 'zod';
 import { requireAuth } from '../../middleware/auth.js';
 import { validateRequest } from '../../middleware/validate.js';
 import { s3StorageService } from '../storage/storage.service.js';
@@ -14,6 +15,10 @@ import { drizzleUserRepository } from '../users/user.repository.js';
 import { createFileController } from './file.controller.js';
 import { drizzleFileRepository } from './file.repository.js';
 import { createFileService } from './file.service.js';
+
+const fileIdParamsSchema = z.object({
+  id: z.string().uuid(),
+});
 
 export function createFileRouter(
   fileService = createFileService({
@@ -49,6 +54,11 @@ export function createFileRouter(
     '/multipart/abort',
     validateRequest({ body: multipartAbortSchema }),
     controller.abortMultipart,
+  );
+  router.get(
+    '/:id/download',
+    validateRequest({ params: fileIdParamsSchema }),
+    controller.presignDownload,
   );
 
   return router;

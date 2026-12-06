@@ -173,6 +173,28 @@ export function createFileService({ fileRepo, userRepo, storage }: FileServiceDe
         .catch(() => undefined);
       await fileRepo.markFailed(record.id);
     },
+
+    async getPresignedDownload(
+      userId: string,
+      fileId: string,
+    ): Promise<{ url: string; fileName: string; mimeType: string; sizeBytes: number }> {
+      const record = await fileRepo.findByIdForOwner(fileId, userId);
+      if (!record || record.status !== 'ready') {
+        throw new AppError(404, 'FILE_NOT_FOUND', 'File not found');
+      }
+
+      const url = await storage.getPresignedDownloadUrl({
+        key: record.storageKey,
+        fileName: record.name,
+      });
+
+      return {
+        url,
+        fileName: record.name,
+        mimeType: record.mimeType,
+        sizeBytes: record.sizeBytes,
+      };
+    },
   };
 }
 
