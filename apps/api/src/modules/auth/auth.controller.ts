@@ -57,5 +57,16 @@ export function createAuthController(authService: AuthService) {
         next(err);
       }
     },
+
+    async logout(req: Request, res: Response, next: NextFunction): Promise<void> {
+      try {
+        const rawToken = req.cookies?.[config.auth.refreshCookieName] as string | undefined;
+        await authService.logout(rawToken);
+        clearRefreshCookie(res);
+        res.status(204).send();
+      } catch (err) {
+        next(err);
+      }
+    },
   };
 }

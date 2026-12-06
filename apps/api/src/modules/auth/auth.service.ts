@@ -112,6 +112,12 @@ export function createAuthService({ userRepo, refreshRepo }: AuthServiceDeps) {
       const tokens = await issueSession(user.id, user.email, existing.familyId);
       return { user, ...tokens };
     },
+
+    async logout(rawRefreshToken: string | undefined): Promise<void> {
+      if (!rawRefreshToken) return;
+      const tokenHash = hashRefreshToken(rawRefreshToken);
+      await refreshRepo.revokeByTokenHash(tokenHash);
+    },
   };
 }
 

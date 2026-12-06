@@ -18,6 +18,7 @@ export function createAuthRouter(
   router.post('/register', validateRequest({ body: registerSchema }), controller.register);
   router.post('/login', validateRequest({ body: loginSchema }), controller.login);
   router.post('/refresh', controller.refresh);
+  router.post('/logout', controller.logout);
 
   return router;
 }
