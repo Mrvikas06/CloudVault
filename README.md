@@ -69,7 +69,7 @@ CloudVault/
 ## Documentation
 
 - [Authentication Architecture](docs/auth.md)
-- [Contributing Guide](CONTRIBUTING.md)
+- [Contributing Guide](docs/CONTRIBUTING.md)
 
 ## License
 
