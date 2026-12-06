@@ -4,6 +4,7 @@ import express, { type Express } from 'express';
 import helmet from 'helmet';
 import { env } from './config/env.js';
 import { errorHandler } from './middleware/error-handler.js';
+import { healthRouter } from './modules/health/health.routes.js';
 
 export function createApp(): Express {
   const app = express();
@@ -17,6 +18,8 @@ export function createApp(): Express {
   );
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
+
+  app.use('/api/health', healthRouter);
 
   app.use(errorHandler);
 
