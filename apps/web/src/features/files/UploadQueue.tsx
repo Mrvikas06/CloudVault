@@ -1,4 +1,4 @@
-import { CheckCircle2, ChevronDown, ChevronUp, Loader2 } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ChevronUp, Loader2, X } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { formatBytes } from '@/lib/format';
@@ -7,6 +7,7 @@ import { UploadProgressBar } from './UploadProgressBar';
 
 export function UploadQueue() {
   const items = useUploadStore((s) => s.items);
+  const cancelUpload = useUploadStore((s) => s.cancelUpload);
   const clearCompleted = useUploadStore((s) => s.clearCompleted);
   const [collapsed, setCollapsed] = useState(false);
 
@@ -86,7 +87,7 @@ export function UploadQueue() {
                 fileName={item.fileName}
               />
 
-              <div className="flex items-center justify-between text-2xs text-muted-foreground">
+              <div className="flex items-center justify-between gap-2 text-2xs text-muted-foreground">
                 <span className="truncate">
                   {item.status === 'queued' && 'Queued'}
                   {item.status === 'uploading' && `${Math.round(item.progress)}%`}
@@ -95,6 +96,17 @@ export function UploadQueue() {
                   {item.status === 'cancelled' && 'Cancelled'}
                   {item.status === 'error' && (item.errorMessage ?? 'Upload failed')}
                 </span>
+
+                {(item.status === 'queued' || item.status === 'uploading') && (
+                  <button
+                    type="button"
+                    onClick={() => cancelUpload(item.id)}
+                    aria-label={`Cancel upload for ${item.fileName}`}
+                    className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-xs text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
               </div>
             </li>
           ))}
