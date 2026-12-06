@@ -1,5 +1,6 @@
 import { type FileItem } from '@cloudvault/shared';
 import { formatBytes } from '@/lib/format';
+import { DownloadButton } from './DownloadButton';
 import { FileTypeIcon } from './FileTypeIcon';
 
 interface FileGridViewProps {
@@ -28,7 +29,10 @@ export function FileGridView({ files }: FileGridViewProps) {
 
           <div className="mt-4 flex items-center justify-between border-t border-border pt-2.5 text-2xs text-muted-foreground">
             <span className="font-mono tabular-nums">{formatBytes(file.sizeBytes)}</span>
-            <span>{new Date(file.createdAt).toLocaleDateString()}</span>
+            <div className="flex items-center gap-1.5">
+              <span>{new Date(file.createdAt).toLocaleDateString()}</span>
+              <DownloadButton file={file} />
+            </div>
           </div>
         </article>
       ))}

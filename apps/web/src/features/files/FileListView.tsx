@@ -1,5 +1,6 @@
 import { type FileItem } from '@cloudvault/shared';
 import { formatBytes } from '@/lib/format';
+import { DownloadButton } from './DownloadButton';
 import { FileTypeIcon } from './FileTypeIcon';
 
 interface FileListViewProps {
@@ -16,6 +17,9 @@ export function FileListView({ files }: FileListViewProps) {
             <th className="hidden px-4 py-2.5 sm:table-cell">Type</th>
             <th className="px-4 py-2.5">Size</th>
             <th className="hidden px-4 py-2.5 md:table-cell">Uploaded</th>
+            <th className="w-12 px-4 py-2.5 text-right">
+              <span className="sr-only">Actions</span>
+            </th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
@@ -39,6 +43,9 @@ export function FileListView({ files }: FileListViewProps) {
               </td>
               <td className="hidden px-4 py-2.5 text-xs text-muted-foreground md:table-cell">
                 {new Date(file.createdAt).toLocaleDateString()}
+              </td>
+              <td className="px-4 py-2.5 text-right">
+                <DownloadButton file={file} />
               </td>
             </tr>
           ))}
