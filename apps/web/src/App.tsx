@@ -1,8 +1,10 @@
+import { AppShell } from '@/components/layout/AppShell';
+import { TooltipProvider } from '@/components/ui/tooltip';
+
 export function App() {
   return (
-    <main>
-      <h1>CloudVault</h1>
-      <p>Secure cloud file storage and sharing.</p>
-    </main>
+    <TooltipProvider delayDuration={300}>
+      <AppShell />
+    </TooltipProvider>
   );
 }
