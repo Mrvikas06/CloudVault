@@ -1,6 +1,6 @@
 import { type FileItem } from '@cloudvault/shared';
-import { File } from 'lucide-react';
 import { formatBytes } from '@/lib/format';
+import { FileTypeIcon } from './FileTypeIcon';
 
 interface FileListViewProps {
   files: FileItem[];
@@ -23,7 +23,11 @@ export function FileListView({ files }: FileListViewProps) {
             <tr key={file.id} className="transition-colors hover:bg-surface-hover/60">
               <td className="px-4 py-2.5">
                 <div className="flex items-center gap-2.5">
-                  <File className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <FileTypeIcon
+                    mimeType={file.mimeType}
+                    fileName={file.name}
+                    className="shrink-0"
+                  />
                   <span className="truncate font-medium text-foreground">{file.name}</span>
                 </div>
               </td>

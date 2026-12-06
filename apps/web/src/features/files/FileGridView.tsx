@@ -1,6 +1,6 @@
 import { type FileItem } from '@cloudvault/shared';
-import { File } from 'lucide-react';
 import { formatBytes } from '@/lib/format';
+import { FileTypeIcon } from './FileTypeIcon';
 
 interface FileGridViewProps {
   files: FileItem[];
@@ -15,8 +15,8 @@ export function FileGridView({ files }: FileGridViewProps) {
           className="group flex flex-col justify-between rounded-lg border border-border bg-surface-elevated p-3.5 shadow-xs transition-colors hover:border-border-strong hover:bg-surface-hover/40"
         >
           <div className="flex items-start gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-surface-subtle text-muted-foreground">
-              <File className="h-4 w-4" aria-hidden="true" />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-surface-subtle">
+              <FileTypeIcon mimeType={file.mimeType} fileName={file.name} />
             </div>
             <div className="min-w-0 flex-1">
               <h3 className="truncate text-sm font-medium text-foreground" title={file.name}>
