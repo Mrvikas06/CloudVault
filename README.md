@@ -42,6 +42,11 @@ pnpm dev
 - `pnpm test` — run unit and integration tests
 - `pnpm format` — format files with Prettier
 
+## Documentation
+
+- [Authentication Architecture](docs/auth.md)
+- [Contributing Guide](CONTRIBUTING.md)
+
 ## License
 
 MIT
