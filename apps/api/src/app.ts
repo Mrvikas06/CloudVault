@@ -1,12 +1,17 @@
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
-import express, { type Express } from 'express';
+import express, { type Express, type Router } from 'express';
 import helmet from 'helmet';
 import { config } from './config/index.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
+import { authRouter as defaultAuthRouter } from './modules/auth/auth.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 
-export function createApp(): Express {
+export interface AppDependencies {
+  authRouter?: Router;
+}
+
+export function createApp(deps: AppDependencies = {}): Express {
   const app = express();
 
   app.use(helmet());
@@ -20,6 +25,7 @@ export function createApp(): Express {
   app.use(cookieParser());
 
   app.use('/api/health', healthRouter);
+  app.use('/api/auth', deps.authRouter ?? defaultAuthRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

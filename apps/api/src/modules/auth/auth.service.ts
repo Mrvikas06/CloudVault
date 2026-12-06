@@ -1,0 +1,34 @@
+import { type RegisterInput, type User } from '@cloudvault/shared';
+import { hashPassword } from '../../lib/password.js';
+import { AppError } from '../../middleware/error-handler.js';
+import { toPublicUser, type UserRepository } from '../users/user.repository.js';
+
+export interface AuthServiceDeps {
+  userRepo: UserRepository;
+}
+
+export function createAuthService({ userRepo }: AuthServiceDeps) {
+  return {
+    async register(input: RegisterInput): Promise<{ user: User }> {
+      const existing = await userRepo.findByEmail(input.email);
+      if (existing) {
+        throw new AppError(
+          409,
+          'EMAIL_ALREADY_EXISTS',
+          'An account with this email already exists',
+        );
+      }
+
+      const passwordHash = await hashPassword(input.password);
+      const created = await userRepo.create({
+        email: input.email,
+        name: input.name,
+        passwordHash,
+      });
+
+      return { user: toPublicUser(created) };
+    },
+  };
+}
+
+export type AuthService = ReturnType<typeof createAuthService>;
