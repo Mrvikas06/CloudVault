@@ -2,8 +2,8 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
-import { env } from './config/env.js';
-import { errorHandler } from './middleware/error-handler.js';
+import { config } from './config/index.js';
+import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { healthRouter } from './modules/health/health.routes.js';
 
 export function createApp(): Express {
@@ -12,7 +12,7 @@ export function createApp(): Express {
   app.use(helmet());
   app.use(
     cors({
-      origin: env.CORS_ORIGIN,
+      origin: config.corsOrigin,
       credentials: true,
     }),
   );
@@ -21,6 +21,7 @@ export function createApp(): Express {
 
   app.use('/api/health', healthRouter);
 
+  app.use(notFoundHandler);
   app.use(errorHandler);
 
   return app;

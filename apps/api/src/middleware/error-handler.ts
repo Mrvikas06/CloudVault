@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { ZodError } from 'zod';
 
 export class AppError extends Error {
   readonly statusCode: number;
@@ -13,6 +14,10 @@ export class AppError extends Error {
   }
 }
 
+export function notFoundHandler(_req: Request, _res: Response, next: NextFunction): void {
+  next(new AppError(404, 'NOT_FOUND', 'The requested resource was not found'));
+}
+
 export function errorHandler(
   err: unknown,
   _req: Request,
@@ -25,6 +30,31 @@ export function errorHandler(
         code: err.code,
         message: err.message,
         ...(err.details !== undefined ? { details: err.details } : {}),
+      },
+    });
+    return;
+  }
+
+  if (err instanceof ZodError) {
+    res.status(400).json({
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Invalid request payload',
+        details: err.flatten().fieldErrors,
+      },
+    });
+    return;
+  }
+
+  if (
+    err instanceof SyntaxError &&
+    'status' in err &&
+    (err as { status?: number }).status === 400
+  ) {
+    res.status(400).json({
+      error: {
+        code: 'INVALID_JSON',
+        message: 'Malformed JSON request body',
       },
     });
     return;
