@@ -1,4 +1,11 @@
-import type { ConfirmUploadInput, PresignUploadInput } from '@cloudvault/shared';
+import type {
+  ConfirmUploadInput,
+  MultipartAbortInput,
+  MultipartCompleteInput,
+  MultipartInitInput,
+  MultipartPartUrlInput,
+  PresignUploadInput,
+} from '@cloudvault/shared';
 import type { NextFunction, Request, Response } from 'express';
 import { AppError } from '../../middleware/error-handler.js';
 import type { FileService } from './file.service.js';
@@ -38,6 +45,51 @@ export function createFileController(fileService: FileService) {
         const { fileId } = req.body as ConfirmUploadInput;
         const result = await fileService.confirmUpload(getUserId(req), fileId);
         res.status(200).json(result);
+      } catch (err) {
+        next(err);
+      }
+    },
+
+    async initMultipart(req: Request, res: Response, next: NextFunction): Promise<void> {
+      try {
+        const result = await fileService.initMultipartUpload(
+          getUserId(req),
+          req.body as MultipartInitInput,
+        );
+        res.status(201).json(result);
+      } catch (err) {
+        next(err);
+      }
+    },
+
+    async getMultipartPartUrl(req: Request, res: Response, next: NextFunction): Promise<void> {
+      try {
+        const result = await fileService.getMultipartPartUrl(
+          getUserId(req),
+          req.body as MultipartPartUrlInput,
+        );
+        res.status(200).json(result);
+      } catch (err) {
+        next(err);
+      }
+    },
+
+    async completeMultipart(req: Request, res: Response, next: NextFunction): Promise<void> {
+      try {
+        const result = await fileService.completeMultipartUpload(
+          getUserId(req),
+          req.body as MultipartCompleteInput,
+        );
+        res.status(200).json(result);
+      } catch (err) {
+        next(err);
+      }
+    },
+
+    async abortMultipart(req: Request, res: Response, next: NextFunction): Promise<void> {
+      try {
+        await fileService.abortMultipartUpload(getUserId(req), req.body as MultipartAbortInput);
+        res.status(204).send();
       } catch (err) {
         next(err);
       }

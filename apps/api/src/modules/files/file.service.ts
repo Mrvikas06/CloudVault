@@ -1,4 +1,12 @@
-import { type FileItem, type PresignUploadInput } from '@cloudvault/shared';
+import {
+  type FileItem,
+  MULTIPART_CHUNK_SIZE_BYTES,
+  type MultipartAbortInput,
+  type MultipartCompleteInput,
+  type MultipartInitInput,
+  type MultipartPartUrlInput,
+  type PresignUploadInput,
+} from '@cloudvault/shared';
 import { AppError } from '../../middleware/error-handler.js';
 import { buildSafeStorageKey, sanitizeFileName } from '../storage/storage-key.js';
 import { type StorageService } from '../storage/storage.service.js';
@@ -13,6 +21,62 @@ export interface FileServiceDeps {
 }
 
 export function createFileService({ fileRepo, userRepo, storage }: FileServiceDeps) {
+  async function finalizePendingFile(userId: string, fileId: string): Promise<{ file: FileItem }> {
+    const record = await fileRepo.findByIdForOwner(fileId, userId);
+    if (!record) {
+      throw new AppError(404, 'FILE_NOT_FOUND', 'File not found');
+    }
+    if (record.status !== 'pending') {
+      throw new AppError(409, 'INVALID_FILE_STATE', 'File upload has already been finalized');
+    }
+
+    const objectMeta = await storage.headObject(record.storageKey);
+    if (!objectMeta) {
+      throw new AppError(400, 'OBJECT_NOT_UPLOADED', 'Uploaded object was not found in storage');
+    }
+
+    const user = await userRepo.findById(userId);
+    if (!user) {
+      throw new AppError(404, 'USER_NOT_FOUND', 'User account not found');
+    }
+
+    try {
+      validateUploadSize(objectMeta.size, user.storageQuotaBytes, user.storageUsedBytes);
+    } catch (err) {
+      await storage.deleteObject(record.storageKey).catch(() => undefined);
+      await fileRepo.markFailed(record.id);
+      throw err;
+    }
+
+    const updated = await fileRepo.markReady(record.id, objectMeta.size);
+    await userRepo.incrementStorageUsed(userId, objectMeta.size);
+
+    return { file: toFileItem(updated) };
+  }
+
+  async function preparePendingFile(userId: string, input: PresignUploadInput) {
+    const user = await userRepo.findById(userId);
+    if (!user) {
+      throw new AppError(404, 'USER_NOT_FOUND', 'User account not found');
+    }
+
+    const mimeType = validateFileType(input.fileName, input.mimeType);
+    validateUploadSize(input.sizeBytes, user.storageQuotaBytes, user.storageUsedBytes);
+
+    const safeDisplayName = sanitizeFileName(input.fileName);
+    const storageKey = buildSafeStorageKey(userId, safeDisplayName);
+
+    const record = await fileRepo.create({
+      ownerId: userId,
+      name: safeDisplayName,
+      storageKey,
+      mimeType,
+      sizeBytes: input.sizeBytes,
+    });
+
+    return { record, mimeType, storageKey };
+  }
+
   return {
     async listFiles(userId: string): Promise<FileItem[]> {
       const records = await fileRepo.listReadyByOwner(userId);
@@ -23,25 +87,7 @@ export function createFileService({ fileRepo, userRepo, storage }: FileServiceDe
       userId: string,
       input: PresignUploadInput,
     ): Promise<{ file: FileItem; uploadUrl: string }> {
-      const user = await userRepo.findById(userId);
-      if (!user) {
-        throw new AppError(404, 'USER_NOT_FOUND', 'User account not found');
-      }
-
-      const mimeType = validateFileType(input.fileName, input.mimeType);
-      validateUploadSize(input.sizeBytes, user.storageQuotaBytes, user.storageUsedBytes);
-
-      const safeDisplayName = sanitizeFileName(input.fileName);
-      const storageKey = buildSafeStorageKey(userId, safeDisplayName);
-
-      const record = await fileRepo.create({
-        ownerId: userId,
-        name: safeDisplayName,
-        storageKey,
-        mimeType,
-        sizeBytes: input.sizeBytes,
-      });
-
+      const { record, mimeType, storageKey } = await preparePendingFile(userId, input);
       const uploadUrl = await storage.getPresignedUploadUrl({
         key: storageKey,
         contentType: mimeType,
@@ -54,37 +100,78 @@ export function createFileService({ fileRepo, userRepo, storage }: FileServiceDe
       };
     },
 
-    async confirmUpload(userId: string, fileId: string): Promise<{ file: FileItem }> {
-      const record = await fileRepo.findByIdForOwner(fileId, userId);
+    confirmUpload(userId: string, fileId: string): Promise<{ file: FileItem }> {
+      return finalizePendingFile(userId, fileId);
+    },
+
+    async initMultipartUpload(
+      userId: string,
+      input: MultipartInitInput,
+    ): Promise<{ file: FileItem; uploadId: string; chunkSizeBytes: number }> {
+      const { record, mimeType, storageKey } = await preparePendingFile(userId, input);
+      const { uploadId } = await storage.createMultipartUpload({
+        key: storageKey,
+        contentType: mimeType,
+      });
+
+      return {
+        file: toFileItem(record),
+        uploadId,
+        chunkSizeBytes: MULTIPART_CHUNK_SIZE_BYTES,
+      };
+    },
+
+    async getMultipartPartUrl(
+      userId: string,
+      input: MultipartPartUrlInput,
+    ): Promise<{ url: string }> {
+      const record = await fileRepo.findByIdForOwner(input.fileId, userId);
       if (!record) {
         throw new AppError(404, 'FILE_NOT_FOUND', 'File not found');
       }
       if (record.status !== 'pending') {
-        throw new AppError(409, 'INVALID_FILE_STATE', 'File upload has already been finalized');
+        throw new AppError(409, 'INVALID_FILE_STATE', 'File upload is not pending');
       }
 
-      const objectMeta = await storage.headObject(record.storageKey);
-      if (!objectMeta) {
-        throw new AppError(400, 'OBJECT_NOT_UPLOADED', 'Uploaded object was not found in storage');
+      const url = await storage.getPresignedPartUrl({
+        key: record.storageKey,
+        uploadId: input.uploadId,
+        partNumber: input.partNumber,
+      });
+
+      return { url };
+    },
+
+    async completeMultipartUpload(
+      userId: string,
+      input: MultipartCompleteInput,
+    ): Promise<{ file: FileItem }> {
+      const record = await fileRepo.findByIdForOwner(input.fileId, userId);
+      if (!record) {
+        throw new AppError(404, 'FILE_NOT_FOUND', 'File not found');
+      }
+      if (record.status !== 'pending') {
+        throw new AppError(409, 'INVALID_FILE_STATE', 'File upload is not pending');
       }
 
-      const user = await userRepo.findById(userId);
-      if (!user) {
-        throw new AppError(404, 'USER_NOT_FOUND', 'User account not found');
+      await storage.completeMultipartUpload({
+        key: record.storageKey,
+        uploadId: input.uploadId,
+        parts: input.parts,
+      });
+
+      return finalizePendingFile(userId, input.fileId);
+    },
+
+    async abortMultipartUpload(userId: string, input: MultipartAbortInput): Promise<void> {
+      const record = await fileRepo.findByIdForOwner(input.fileId, userId);
+      if (!record) {
+        throw new AppError(404, 'FILE_NOT_FOUND', 'File not found');
       }
-
-      try {
-        validateUploadSize(objectMeta.size, user.storageQuotaBytes, user.storageUsedBytes);
-      } catch (err) {
-        await storage.deleteObject(record.storageKey).catch(() => undefined);
-        await fileRepo.markFailed(record.id);
-        throw err;
-      }
-
-      const updated = await fileRepo.markReady(record.id, objectMeta.size);
-      await userRepo.incrementStorageUsed(userId, objectMeta.size);
-
-      return { file: toFileItem(updated) };
+      await storage
+        .abortMultipartUpload({ key: record.storageKey, uploadId: input.uploadId })
+        .catch(() => undefined);
+      await fileRepo.markFailed(record.id);
     },
   };
 }

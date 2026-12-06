@@ -1,9 +1,13 @@
 import {
+  AbortMultipartUploadCommand,
+  CompleteMultipartUploadCommand,
+  CreateMultipartUploadCommand,
   DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
   ListObjectsV2Command,
   PutObjectCommand,
+  UploadPartCommand,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { config } from '../../config/index.js';
@@ -34,12 +38,33 @@ export interface ListedObject {
   lastModified: Date | null;
 }
 
+export interface MultipartPart {
+  partNumber: number;
+  etag: string;
+}
+
 export interface StorageService {
   getPresignedUploadUrl(params: PresignUploadParams): Promise<string>;
   getPresignedDownloadUrl(params: PresignDownloadParams): Promise<string>;
   headObject(key: string): Promise<ObjectMetadata | null>;
   deleteObject(key: string): Promise<void>;
   listObjects(prefix: string): Promise<ListedObject[]>;
+  createMultipartUpload(params: {
+    key: string;
+    contentType: string;
+  }): Promise<{ uploadId: string }>;
+  getPresignedPartUrl(params: {
+    key: string;
+    uploadId: string;
+    partNumber: number;
+    expiresInSeconds?: number;
+  }): Promise<string>;
+  completeMultipartUpload(params: {
+    key: string;
+    uploadId: string;
+    parts: MultipartPart[];
+  }): Promise<void>;
+  abortMultipartUpload(params: { key: string; uploadId: string }): Promise<void>;
 }
 
 const DEFAULT_EXPIRY_SECONDS = 15 * 60;
@@ -117,5 +142,58 @@ export const s3StorageService: StorageService = {
         size: item.Size ?? 0,
         lastModified: item.LastModified ?? null,
       }));
+  },
+
+  async createMultipartUpload({ key, contentType }) {
+    const response = await s3Client.send(
+      new CreateMultipartUploadCommand({
+        Bucket: config.s3.bucket,
+        Key: key,
+        ContentType: contentType,
+      }),
+    );
+    if (!response.UploadId) {
+      throw new Error('Failed to initialize multipart upload');
+    }
+    return { uploadId: response.UploadId };
+  },
+
+  async getPresignedPartUrl({ key, uploadId, partNumber, expiresInSeconds }) {
+    const command = new UploadPartCommand({
+      Bucket: config.s3.bucket,
+      Key: key,
+      UploadId: uploadId,
+      PartNumber: partNumber,
+    });
+    return getSignedUrl(s3PresignClient, command, {
+      expiresIn: expiresInSeconds ?? DEFAULT_EXPIRY_SECONDS,
+    });
+  },
+
+  async completeMultipartUpload({ key, uploadId, parts }) {
+    const sorted = [...parts].sort((a, b) => a.partNumber - b.partNumber);
+    await s3Client.send(
+      new CompleteMultipartUploadCommand({
+        Bucket: config.s3.bucket,
+        Key: key,
+        UploadId: uploadId,
+        MultipartUpload: {
+          Parts: sorted.map((p) => ({
+            PartNumber: p.partNumber,
+            ETag: p.etag,
+          })),
+        },
+      }),
+    );
+  },
+
+  async abortMultipartUpload({ key, uploadId }) {
+    await s3Client.send(
+      new AbortMultipartUploadCommand({
+        Bucket: config.s3.bucket,
+        Key: key,
+        UploadId: uploadId,
+      }),
+    );
   },
 };

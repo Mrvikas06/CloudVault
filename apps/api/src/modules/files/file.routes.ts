@@ -1,4 +1,11 @@
-import { confirmUploadSchema, presignUploadSchema } from '@cloudvault/shared';
+import {
+  confirmUploadSchema,
+  multipartAbortSchema,
+  multipartCompleteSchema,
+  multipartInitSchema,
+  multipartPartUrlSchema,
+  presignUploadSchema,
+} from '@cloudvault/shared';
 import { Router } from 'express';
 import { requireAuth } from '../../middleware/auth.js';
 import { validateRequest } from '../../middleware/validate.js';
@@ -23,6 +30,26 @@ export function createFileRouter(
   router.get('/', controller.list);
   router.post('/presign', validateRequest({ body: presignUploadSchema }), controller.presignUpload);
   router.post('/confirm', validateRequest({ body: confirmUploadSchema }), controller.confirmUpload);
+  router.post(
+    '/multipart/init',
+    validateRequest({ body: multipartInitSchema }),
+    controller.initMultipart,
+  );
+  router.post(
+    '/multipart/part-url',
+    validateRequest({ body: multipartPartUrlSchema }),
+    controller.getMultipartPartUrl,
+  );
+  router.post(
+    '/multipart/complete',
+    validateRequest({ body: multipartCompleteSchema }),
+    controller.completeMultipart,
+  );
+  router.post(
+    '/multipart/abort',
+    validateRequest({ body: multipartAbortSchema }),
+    controller.abortMultipart,
+  );
 
   return router;
 }
