@@ -53,6 +53,39 @@ export function createFileService({ fileRepo, userRepo, storage }: FileServiceDe
         uploadUrl,
       };
     },
+
+    async confirmUpload(userId: string, fileId: string): Promise<{ file: FileItem }> {
+      const record = await fileRepo.findByIdForOwner(fileId, userId);
+      if (!record) {
+        throw new AppError(404, 'FILE_NOT_FOUND', 'File not found');
+      }
+      if (record.status !== 'pending') {
+        throw new AppError(409, 'INVALID_FILE_STATE', 'File upload has already been finalized');
+      }
+
+      const objectMeta = await storage.headObject(record.storageKey);
+      if (!objectMeta) {
+        throw new AppError(400, 'OBJECT_NOT_UPLOADED', 'Uploaded object was not found in storage');
+      }
+
+      const user = await userRepo.findById(userId);
+      if (!user) {
+        throw new AppError(404, 'USER_NOT_FOUND', 'User account not found');
+      }
+
+      try {
+        validateUploadSize(objectMeta.size, user.storageQuotaBytes, user.storageUsedBytes);
+      } catch (err) {
+        await storage.deleteObject(record.storageKey).catch(() => undefined);
+        await fileRepo.markFailed(record.id);
+        throw err;
+      }
+
+      const updated = await fileRepo.markReady(record.id, objectMeta.size);
+      await userRepo.incrementStorageUsed(userId, objectMeta.size);
+
+      return { file: toFileItem(updated) };
+    },
   };
 }
 

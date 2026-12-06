@@ -1,4 +1,4 @@
-import type { PresignUploadInput } from '@cloudvault/shared';
+import type { ConfirmUploadInput, PresignUploadInput } from '@cloudvault/shared';
 import type { NextFunction, Request, Response } from 'express';
 import { AppError } from '../../middleware/error-handler.js';
 import type { FileService } from './file.service.js';
@@ -28,6 +28,16 @@ export function createFileController(fileService: FileService) {
           req.body as PresignUploadInput,
         );
         res.status(201).json(result);
+      } catch (err) {
+        next(err);
+      }
+    },
+
+    async confirmUpload(req: Request, res: Response, next: NextFunction): Promise<void> {
+      try {
+        const { fileId } = req.body as ConfirmUploadInput;
+        const result = await fileService.confirmUpload(getUserId(req), fileId);
+        res.status(200).json(result);
       } catch (err) {
         next(err);
       }

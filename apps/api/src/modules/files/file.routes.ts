@@ -1,4 +1,4 @@
-import { presignUploadSchema } from '@cloudvault/shared';
+import { confirmUploadSchema, presignUploadSchema } from '@cloudvault/shared';
 import { Router } from 'express';
 import { requireAuth } from '../../middleware/auth.js';
 import { validateRequest } from '../../middleware/validate.js';
@@ -22,6 +22,7 @@ export function createFileRouter(
 
   router.get('/', controller.list);
   router.post('/presign', validateRequest({ body: presignUploadSchema }), controller.presignUpload);
+  router.post('/confirm', validateRequest({ body: confirmUploadSchema }), controller.confirmUpload);
 
   return router;
 }
