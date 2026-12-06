@@ -1,3 +1,7 @@
+export const MAX_FILE_SIZE_BYTES = 500 * 1024 * 1024; // 500 MB
+export const MULTIPART_THRESHOLD_BYTES = 10 * 1024 * 1024; // 10 MB
+export const MULTIPART_CHUNK_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB (S3 minimum part size)
+
 export const BLOCKED_FILE_EXTENSIONS = new Set([
   '.exe',
   '.bat',
