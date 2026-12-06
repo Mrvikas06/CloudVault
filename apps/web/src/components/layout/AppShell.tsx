@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { EmptyWorkspace } from './EmptyWorkspace';
+import { DriveWorkspace } from '@/features/files/DriveWorkspace';
 import { NAV_ITEMS, type NavSection, Sidebar } from './Sidebar';
 import { TopBar, type ViewMode } from './TopBar';
 
@@ -65,7 +65,7 @@ export function AppShell({ topBarActions }: AppShellProps) {
         />
 
         <main className="flex flex-1 flex-col overflow-y-auto p-4 sm:p-6">
-          <EmptyWorkspace section={activeSection} searchQuery={searchQuery} />
+          <DriveWorkspace section={activeSection} searchQuery={searchQuery} viewMode={viewMode} />
         </main>
       </div>
     </div>
