@@ -10,6 +10,7 @@ import { AppError } from '../../middleware/error-handler.js';
 import { hashPassword, verifyPassword } from '../../lib/password.js';
 import { type FileRepository, toFileItem } from '../files/file.repository.js';
 import { type FolderRepository, toFolderItem } from '../folders/folder.repository.js';
+import { type StorageService } from '../storage/storage.service.js';
 import { type ShareRepository, toShareItem } from './share.repository.js';
 import {
   generateShareToken,
@@ -33,6 +34,7 @@ export interface ShareServiceDeps {
   shareRepo: ShareRepository;
   fileRepo: FileRepository;
   folderRepo: FolderRepository;
+  storage: StorageService;
 }
 
 export function assertShareActive(share: ShareRecord): void {
@@ -50,7 +52,7 @@ export function assertViewerPermission(share: ShareRecord): void {
   }
 }
 
-export function createShareService({ shareRepo, fileRepo, folderRepo }: ShareServiceDeps) {
+export function createShareService({ shareRepo, fileRepo, folderRepo, storage }: ShareServiceDeps) {
   async function resolveResourceName(
     ownerId: string,
     resourceType: 'file' | 'folder',
@@ -250,6 +252,52 @@ export function createShareService({ shareRepo, fileRepo, folderRepo }: ShareSer
       const unlockToken = signShareUnlockToken(share.id);
       const publicPayload = await this.getPublicShare(rawToken, unlockToken);
       return { unlockToken, share: publicPayload };
+    },
+
+    async getPublicDownload(
+      rawToken: string,
+      unlockToken?: string,
+    ): Promise<{ url: string; fileName: string; mimeType: string; sizeBytes: number }> {
+      const tokenHash = hashShareToken(rawToken);
+      const share = await shareRepo.findByTokenHash(tokenHash);
+      if (!share) {
+        throw new AppError(404, 'SHARE_NOT_FOUND', 'Share link not found');
+      }
+
+      assertShareActive(share);
+      assertViewerPermission(share);
+
+      if (share.passwordHash) {
+        const unlocked = Boolean(unlockToken && verifyShareUnlockToken(unlockToken, share.id));
+        if (!unlocked) {
+          throw new AppError(401, 'SHARE_PASSWORD_REQUIRED', 'Password is required');
+        }
+      }
+
+      if (share.resourceType !== 'file' || !share.fileId) {
+        throw new AppError(
+          400,
+          'INVALID_DOWNLOAD_TARGET',
+          'Specify a file inside the shared folder',
+        );
+      }
+
+      const file = await fileRepo.findByIdForOwner(share.fileId, share.ownerId);
+      if (!file || file.status !== 'ready') {
+        throw new AppError(404, 'FILE_NOT_FOUND', 'Shared file is no longer available');
+      }
+
+      const url = await storage.getPresignedDownloadUrl({
+        key: file.storageKey,
+        fileName: file.name,
+      });
+
+      return {
+        url,
+        fileName: file.name,
+        mimeType: file.mimeType,
+        sizeBytes: file.sizeBytes,
+      };
     },
   };
 }

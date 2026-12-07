@@ -58,5 +58,18 @@ export function createShareController(shareService: ShareService) {
         next(err);
       }
     },
+
+    async downloadPublic(req: Request, res: Response, next: NextFunction): Promise<void> {
+      try {
+        const unlockToken = req.header('x-share-pass') ?? undefined;
+        const result = await shareService.getPublicDownload(
+          req.params.token as string,
+          unlockToken,
+        );
+        res.status(200).json(result);
+      } catch (err) {
+        next(err);
+      }
+    },
   };
 }

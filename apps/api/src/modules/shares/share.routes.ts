@@ -6,6 +6,7 @@ import { AppError } from '../../middleware/error-handler.js';
 import { validateRequest } from '../../middleware/validate.js';
 import { drizzleFileRepository } from '../files/file.repository.js';
 import { drizzleFolderRepository } from '../folders/folder.repository.js';
+import { s3StorageService } from '../storage/storage.service.js';
 import { createShareController } from './share.controller.js';
 import { drizzleShareRepository } from './share.repository.js';
 import { createShareService } from './share.service.js';
@@ -19,6 +20,7 @@ export function createShareRouter(
     shareRepo: drizzleShareRepository,
     fileRepo: drizzleFileRepository,
     folderRepo: drizzleFolderRepository,
+    storage: s3StorageService,
   }),
 ): Router {
   const router = Router();
@@ -38,6 +40,7 @@ export function createShareRouter(
     validateRequest({ body: verifySharePasswordSchema }),
     controller.verifyPassword,
   );
+  router.get('/public/:token/download', controller.downloadPublic);
   router.all('/public/:token/*rest', (req, _res, next) => {
     if (req.method !== 'GET' && req.method !== 'POST') {
       next(new AppError(403, 'VIEWER_ONLY_SHARE', 'Public share links are read-only'));
