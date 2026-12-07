@@ -206,6 +206,15 @@ export function createFileService({ fileRepo, userRepo, storage, folderRepo }: F
         sizeBytes: record.sizeBytes,
       };
     },
+
+    async renameFile(userId: string, fileId: string, name: string): Promise<{ file: FileItem }> {
+      const sanitized = sanitizeFileName(name);
+      const updated = await fileRepo.rename(fileId, userId, sanitized);
+      if (!updated) {
+        throw new AppError(404, 'FILE_NOT_FOUND', 'File not found');
+      }
+      return { file: toFileItem(updated) };
+    },
   };
 }
 

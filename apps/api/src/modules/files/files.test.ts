@@ -120,6 +120,22 @@ function createMockContext() {
       const rec = filesMap.get(id);
       if (rec) rec.status = 'failed';
     },
+    async rename(id, ownerId, name) {
+      const rec = filesMap.get(id);
+      if (!rec || rec.ownerId !== ownerId || rec.isDeleted) return null;
+      rec.name = name;
+      rec.updatedAt = new Date();
+      return rec;
+    },
+    async moveMany(ids, ownerId, targetFolderId) {
+      for (const id of ids) {
+        const rec = filesMap.get(id);
+        if (rec && rec.ownerId === ownerId && !rec.isDeleted) {
+          rec.folderId = targetFolderId;
+          rec.updatedAt = new Date();
+        }
+      }
+    },
     async findStalePending(olderThan) {
       return Array.from(filesMap.values()).filter(
         (f) => f.status === 'pending' && f.createdAt < olderThan,

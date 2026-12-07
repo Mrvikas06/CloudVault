@@ -5,6 +5,7 @@ import {
   multipartInitSchema,
   multipartPartUrlSchema,
   presignUploadSchema,
+  renameItemSchema,
 } from '@cloudvault/shared';
 import { Router } from 'express';
 import { z } from 'zod';
@@ -61,6 +62,11 @@ export function createFileRouter(
     '/:id/download',
     validateRequest({ params: fileIdParamsSchema }),
     controller.presignDownload,
+  );
+  router.patch(
+    '/:id/rename',
+    validateRequest({ params: fileIdParamsSchema, body: renameItemSchema }),
+    controller.rename,
   );
 
   return router;

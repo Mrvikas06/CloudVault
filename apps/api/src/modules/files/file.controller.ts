@@ -5,6 +5,7 @@ import type {
   MultipartInitInput,
   MultipartPartUrlInput,
   PresignUploadInput,
+  RenameItemInput,
 } from '@cloudvault/shared';
 import type { NextFunction, Request, Response } from 'express';
 import { AppError } from '../../middleware/error-handler.js';
@@ -101,6 +102,16 @@ export function createFileController(fileService: FileService) {
           getUserId(req),
           req.params.id as string,
         );
+        res.status(200).json(result);
+      } catch (err) {
+        next(err);
+      }
+    },
+
+    async rename(req: Request, res: Response, next: NextFunction): Promise<void> {
+      try {
+        const { name } = req.body as RenameItemInput;
+        const result = await fileService.renameFile(getUserId(req), req.params.id as string, name);
         res.status(200).json(result);
       } catch (err) {
         next(err);

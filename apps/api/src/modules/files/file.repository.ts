@@ -1,5 +1,5 @@
 import { type FileItem } from '@cloudvault/shared';
-import { and, desc, eq, isNull, lt } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, lt } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import { type FileRecord, files } from '../../db/schema/files.js';
 
@@ -19,6 +19,8 @@ export interface FileRepository {
   listReadyByOwnerInFolder(ownerId: string, folderId: string | null): Promise<FileRecord[]>;
   markReady(id: string, actualSizeBytes: number): Promise<FileRecord>;
   markFailed(id: string): Promise<void>;
+  rename(id: string, ownerId: string, name: string): Promise<FileRecord | null>;
+  moveMany(ids: string[], ownerId: string, targetFolderId: string | null): Promise<void>;
   findStalePending(olderThan: Date): Promise<FileRecord[]>;
 }
 
@@ -113,6 +115,23 @@ export const drizzleFileRepository: FileRepository = {
         updatedAt: new Date(),
       })
       .where(eq(files.id, id));
+  },
+
+  async rename(id, ownerId, name) {
+    const [row] = await db
+      .update(files)
+      .set({ name, updatedAt: new Date() })
+      .where(and(eq(files.id, id), eq(files.ownerId, ownerId), eq(files.isDeleted, false)))
+      .returning();
+    return row ?? null;
+  },
+
+  async moveMany(ids, ownerId, targetFolderId) {
+    if (ids.length === 0) return;
+    await db
+      .update(files)
+      .set({ folderId: targetFolderId, updatedAt: new Date() })
+      .where(and(inArray(files.id, ids), eq(files.ownerId, ownerId), eq(files.isDeleted, false)));
   },
 
   async findStalePending(olderThan) {
