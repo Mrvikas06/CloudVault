@@ -3,6 +3,7 @@ import {
   type FolderBreadcrumb,
   type FolderContentsResponse,
   type FolderItem,
+  type RenameItemInput,
 } from '@cloudvault/shared';
 import { AppError } from '../../middleware/error-handler.js';
 import { type FileRepository, toFileItem } from '../files/file.repository.js';
@@ -102,6 +103,39 @@ export function createFolderService({ folderRepo, fileRepo }: FolderServiceDeps)
       });
 
       return { folder: toFolderItem(created) };
+    },
+
+    async renameFolder(
+      userId: string,
+      folderId: string,
+      input: RenameItemInput,
+    ): Promise<{ folder: FolderItem }> {
+      const existing = await folderRepo.findByIdForOwner(folderId, userId);
+      if (!existing) {
+        throw new AppError(404, 'FOLDER_NOT_FOUND', 'Folder not found');
+      }
+
+      if (existing.name !== input.name) {
+        const duplicate = await folderRepo.findByNameInParent(
+          userId,
+          existing.parentId ?? null,
+          input.name,
+        );
+        if (duplicate && duplicate.id !== folderId) {
+          throw new AppError(
+            409,
+            'FOLDER_ALREADY_EXISTS',
+            'A folder with this name already exists here',
+          );
+        }
+      }
+
+      const updated = await folderRepo.rename(folderId, userId, input.name);
+      if (!updated) {
+        throw new AppError(404, 'FOLDER_NOT_FOUND', 'Folder not found');
+      }
+
+      return { folder: toFolderItem(updated) };
     },
   };
 }
