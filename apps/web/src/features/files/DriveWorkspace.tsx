@@ -16,12 +16,14 @@ import {
 } from '@/features/folders/drag-drop';
 import { getFolderContentsRequest, moveItemsRequest } from '@/features/folders/folders.api';
 import { NewFolderDialog } from '@/features/folders/NewFolderDialog';
+import { RenameDialog, type RenameTarget } from '@/features/folders/RenameDialog';
 import { useAuthStore } from '@/stores/auth.store';
 import { useDriveStore } from '@/stores/drive.store';
 import { useUploadStore } from '@/stores/upload.store';
 import { Dropzone } from './Dropzone';
 import { FileGridView } from './FileGridView';
 import { FileListView } from './FileListView';
+import { ItemContextMenu } from './ItemContextMenu';
 import { UploadQueue } from './UploadQueue';
 
 interface DriveWorkspaceProps {
@@ -39,6 +41,7 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
   const currentFolderId = useDriveStore((s) => s.currentFolderId);
   const setCurrentFolderId = useDriveStore((s) => s.setCurrentFolderId);
   const [newFolderOpen, setNewFolderOpen] = useState(false);
+  const [renameTarget, setRenameTarget] = useState<RenameTarget | null>(null);
   const [dragOverFolderId, setDragOverFolderId] = useState<string | null>(null);
 
   async function handleDropMove(item: DraggedItem, targetFolderId: string | null) {
@@ -126,44 +129,58 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
               className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
             >
               {filteredFolders.map((folder) => (
-                <button
+                <ItemContextMenu
                   key={folder.id}
-                  type="button"
-                  draggable
-                  onDragStart={(e) => setDragItem(e, { type: 'folder', id: folder.id })}
-                  onDragOver={(e) => {
-                    if (hasCloudVaultDragItem(e)) {
-                      e.preventDefault();
-                      setDragOverFolderId(folder.id);
-                    }
-                  }}
-                  onDragLeave={() => setDragOverFolderId(null)}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    setDragOverFolderId(null);
-                    const item = getDragItem(e);
-                    if (item) void handleDropMove(item, folder.id);
-                  }}
-                  onDoubleClick={() => setCurrentFolderId(folder.id)}
-                  onClick={() => setCurrentFolderId(folder.id)}
-                  className={`flex items-center gap-2.5 rounded-lg border bg-surface-elevated px-3.5 py-2.5 text-left text-sm font-medium text-foreground shadow-xs transition-colors hover:border-border-strong hover:bg-surface-hover/50 ${
-                    dragOverFolderId === folder.id
-                      ? 'border-primary bg-primary/5 ring-1 ring-primary'
-                      : 'border-border'
-                  }`}
+                  type="folder"
+                  onOpen={() => setCurrentFolderId(folder.id)}
+                  onRename={() =>
+                    setRenameTarget({ type: 'folder', id: folder.id, name: folder.name })
+                  }
                 >
-                  <Folder className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                  <span className="truncate">{folder.name}</span>
-                </button>
+                  <button
+                    type="button"
+                    draggable
+                    onDragStart={(e) => setDragItem(e, { type: 'folder', id: folder.id })}
+                    onDragOver={(e) => {
+                      if (hasCloudVaultDragItem(e)) {
+                        e.preventDefault();
+                        setDragOverFolderId(folder.id);
+                      }
+                    }}
+                    onDragLeave={() => setDragOverFolderId(null)}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setDragOverFolderId(null);
+                      const item = getDragItem(e);
+                      if (item) void handleDropMove(item, folder.id);
+                    }}
+                    onDoubleClick={() => setCurrentFolderId(folder.id)}
+                    onClick={() => setCurrentFolderId(folder.id)}
+                    className={`flex items-center gap-2.5 rounded-lg border bg-surface-elevated px-3.5 py-2.5 text-left text-sm font-medium text-foreground shadow-xs transition-colors hover:border-border-strong hover:bg-surface-hover/50 ${
+                      dragOverFolderId === folder.id
+                        ? 'border-primary bg-primary/5 ring-1 ring-primary'
+                        : 'border-border'
+                    }`}
+                  >
+                    <Folder className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                    <span className="truncate">{folder.name}</span>
+                  </button>
+                </ItemContextMenu>
               ))}
             </section>
           )}
 
           {filteredFiles.length > 0 &&
             (viewMode === 'grid' ? (
-              <FileGridView files={filteredFiles} />
+              <FileGridView
+                files={filteredFiles}
+                onRename={(file) => setRenameTarget({ type: 'file', id: file.id, name: file.name })}
+              />
             ) : (
-              <FileListView files={filteredFiles} />
+              <FileListView
+                files={filteredFiles}
+                onRename={(file) => setRenameTarget({ type: 'file', id: file.id, name: file.name })}
+              />
             ))}
         </div>
       )}
@@ -173,6 +190,8 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
         onOpenChange={setNewFolderOpen}
         parentId={currentFolderId}
       />
+
+      <RenameDialog target={renameTarget} onClose={() => setRenameTarget(null)} />
 
       <UploadQueue />
     </div>

@@ -3,12 +3,16 @@ import { setDragItem } from '@/features/folders/drag-drop';
 import { formatBytes } from '@/lib/format';
 import { DownloadButton } from './DownloadButton';
 import { FileTypeIcon } from './FileTypeIcon';
+import { ItemContextMenu } from './ItemContextMenu';
 
 interface FileListViewProps {
   files: FileItem[];
+  onRename?: (file: FileItem) => void;
+  onPreview?: (file: FileItem) => void;
+  onMove?: (file: FileItem) => void;
 }
 
-export function FileListView({ files }: FileListViewProps) {
+export function FileListView({ files, onRename, onPreview, onMove }: FileListViewProps) {
   return (
     <div className="overflow-hidden rounded-lg border border-border bg-surface-elevated">
       <table className="w-full border-collapse text-left text-sm">
@@ -25,35 +29,43 @@ export function FileListView({ files }: FileListViewProps) {
         </thead>
         <tbody className="divide-y divide-border">
           {files.map((file) => (
-            <tr
+            <ItemContextMenu
               key={file.id}
-              draggable
-              onDragStart={(e) => setDragItem(e, { type: 'file', id: file.id })}
-              className="cursor-grab transition-colors hover:bg-surface-hover/60 active:cursor-grabbing"
+              type="file"
+              onOpen={() => onPreview?.(file)}
+              onRename={() => onRename?.(file)}
+              onMove={onMove ? () => onMove(file) : undefined}
             >
-              <td className="px-4 py-2.5">
-                <div className="flex items-center gap-2.5">
-                  <FileTypeIcon
-                    mimeType={file.mimeType}
-                    fileName={file.name}
-                    className="shrink-0"
-                  />
-                  <span className="truncate font-medium text-foreground">{file.name}</span>
-                </div>
-              </td>
-              <td className="hidden px-4 py-2.5 text-xs text-muted-foreground sm:table-cell">
-                {file.mimeType}
-              </td>
-              <td className="px-4 py-2.5 font-mono text-xs tabular-nums text-muted-foreground">
-                {formatBytes(file.sizeBytes)}
-              </td>
-              <td className="hidden px-4 py-2.5 text-xs text-muted-foreground md:table-cell">
-                {new Date(file.createdAt).toLocaleDateString()}
-              </td>
-              <td className="px-4 py-2.5 text-right">
-                <DownloadButton file={file} />
-              </td>
-            </tr>
+              <tr
+                draggable
+                onDragStart={(e) => setDragItem(e, { type: 'file', id: file.id })}
+                onDoubleClick={() => onPreview?.(file)}
+                className="cursor-grab transition-colors hover:bg-surface-hover/60 active:cursor-grabbing"
+              >
+                <td className="px-4 py-2.5">
+                  <div className="flex items-center gap-2.5">
+                    <FileTypeIcon
+                      mimeType={file.mimeType}
+                      fileName={file.name}
+                      className="shrink-0"
+                    />
+                    <span className="truncate font-medium text-foreground">{file.name}</span>
+                  </div>
+                </td>
+                <td className="hidden px-4 py-2.5 text-xs text-muted-foreground sm:table-cell">
+                  {file.mimeType}
+                </td>
+                <td className="px-4 py-2.5 font-mono text-xs tabular-nums text-muted-foreground">
+                  {formatBytes(file.sizeBytes)}
+                </td>
+                <td className="hidden px-4 py-2.5 text-xs text-muted-foreground md:table-cell">
+                  {new Date(file.createdAt).toLocaleDateString()}
+                </td>
+                <td className="px-4 py-2.5 text-right">
+                  <DownloadButton file={file} />
+                </td>
+              </tr>
+            </ItemContextMenu>
           ))}
         </tbody>
       </table>
