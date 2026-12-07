@@ -44,6 +44,9 @@ export function assertShareActive(share: ShareRecord): void {
   if (share.expiresAt !== null && share.expiresAt <= new Date()) {
     throw new AppError(410, 'SHARE_EXPIRED', 'This share link has expired');
   }
+  if (share.maxAccesses !== null && share.accessCount >= share.maxAccesses) {
+    throw new AppError(410, 'SHARE_LIMIT_REACHED', 'This share link has reached its access limit');
+  }
 }
 
 export function assertViewerPermission(share: ShareRecord): void {
@@ -136,7 +139,7 @@ export function createShareService({ shareRepo, fileRepo, folderRepo, storage }:
         tokenPrefix,
         passwordHash,
         expiresAt,
-        maxAccesses: null,
+        maxAccesses: input.maxAccesses ?? null,
       });
 
       return {
@@ -221,6 +224,7 @@ export function createShareService({ shareRepo, fileRepo, folderRepo, storage }:
         if (!file || file.status !== 'ready') {
           throw new AppError(404, 'SHARE_NOT_FOUND', 'Shared file is no longer available');
         }
+        await shareRepo.incrementAccessCount(share.id);
         return {
           resourceType: 'file',
           permission: share.permission,
@@ -258,6 +262,8 @@ export function createShareService({ shareRepo, fileRepo, folderRepo, storage }:
           folderRepo.listByParent(share.ownerId, targetFolder.id),
           fileRepo.listReadyByOwnerInFolder(share.ownerId, targetFolder.id),
         ]);
+
+        await shareRepo.incrementAccessCount(share.id);
 
         return {
           resourceType: 'folder',
@@ -357,6 +363,8 @@ export function createShareService({ shareRepo, fileRepo, folderRepo, storage }:
         key: file.storageKey,
         fileName: file.name,
       });
+
+      await shareRepo.incrementAccessCount(share.id);
 
       return {
         url,
