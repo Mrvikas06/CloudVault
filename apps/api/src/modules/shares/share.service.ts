@@ -12,6 +12,7 @@ import { type FileRepository, toFileItem } from '../files/file.repository.js';
 import { type FolderRepository, toFolderItem } from '../folders/folder.repository.js';
 import { type StorageService } from '../storage/storage.service.js';
 import { type ShareRepository, toShareItem } from './share.repository.js';
+import { defaultShareAuditHooks, type ShareAuditHooks } from './share-audit.js';
 import {
   generateShareToken,
   getTokenPrefix,
@@ -35,6 +36,7 @@ export interface ShareServiceDeps {
   fileRepo: FileRepository;
   folderRepo: FolderRepository;
   storage: StorageService;
+  audit?: ShareAuditHooks;
 }
 
 export function assertShareActive(share: ShareRecord): void {
@@ -55,7 +57,13 @@ export function assertViewerPermission(share: ShareRecord): void {
   }
 }
 
-export function createShareService({ shareRepo, fileRepo, folderRepo, storage }: ShareServiceDeps) {
+export function createShareService({
+  shareRepo,
+  fileRepo,
+  folderRepo,
+  storage,
+  audit = defaultShareAuditHooks,
+}: ShareServiceDeps) {
   async function resolveResourceName(
     ownerId: string,
     resourceType: 'file' | 'folder',
@@ -142,6 +150,13 @@ export function createShareService({ shareRepo, fileRepo, folderRepo, storage }:
         maxAccesses: input.maxAccesses ?? null,
       });
 
+      await audit.onShareCreated?.({
+        shareId: created.id,
+        ownerId: userId,
+        resourceType: created.resourceType,
+        resourceId: (created.fileId ?? created.folderId)!,
+      });
+
       return {
         share: toShareItem(created, resourceName),
         shareToken: rawToken,
@@ -178,6 +193,13 @@ export function createShareService({ shareRepo, fileRepo, folderRepo, storage }:
         target.fileId ?? null,
         target.folderId ?? null,
       );
+
+      await audit.onShareRevoked?.({
+        shareId: target.id,
+        ownerId: userId,
+        resourceType: target.resourceType,
+        resourceId: (target.fileId ?? target.folderId)!,
+      });
 
       return { share: toShareItem(target, name) };
     },
@@ -225,6 +247,12 @@ export function createShareService({ shareRepo, fileRepo, folderRepo, storage }:
           throw new AppError(404, 'SHARE_NOT_FOUND', 'Shared file is no longer available');
         }
         await shareRepo.incrementAccessCount(share.id);
+        await audit.onShareAccessed?.({
+          shareId: share.id,
+          ownerId: share.ownerId,
+          resourceType: 'file',
+          resourceId: file.id,
+        });
         return {
           resourceType: 'file',
           permission: share.permission,
@@ -264,6 +292,12 @@ export function createShareService({ shareRepo, fileRepo, folderRepo, storage }:
         ]);
 
         await shareRepo.incrementAccessCount(share.id);
+        await audit.onShareAccessed?.({
+          shareId: share.id,
+          ownerId: share.ownerId,
+          resourceType: 'folder',
+          resourceId: targetFolder.id,
+        });
 
         return {
           resourceType: 'folder',
@@ -365,6 +399,13 @@ export function createShareService({ shareRepo, fileRepo, folderRepo, storage }:
       });
 
       await shareRepo.incrementAccessCount(share.id);
+      await audit.onShareDownloaded?.({
+        shareId: share.id,
+        ownerId: share.ownerId,
+        resourceType: share.resourceType,
+        resourceId: (share.fileId ?? share.folderId)!,
+        fileId: file.id,
+      });
 
       return {
         url,
