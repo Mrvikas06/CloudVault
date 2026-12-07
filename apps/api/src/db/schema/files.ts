@@ -9,6 +9,7 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
+import { folders } from './folders.js';
 import { users } from './users.js';
 
 export const fileStatusEnum = pgEnum('file_status', ['pending', 'ready', 'failed']);
@@ -20,6 +21,7 @@ export const files = pgTable(
     ownerId: uuid('owner_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
+    folderId: uuid('folder_id').references(() => folders.id, { onDelete: 'set null' }),
     name: varchar('name', { length: 255 }).notNull(),
     storageKey: text('storage_key').notNull().unique(),
     mimeType: varchar('mime_type', { length: 150 }).notNull(),
@@ -32,6 +34,7 @@ export const files = pgTable(
   },
   (table) => [
     index('files_owner_id_idx').on(table.ownerId),
+    index('files_folder_id_idx').on(table.folderId),
     index('files_status_idx').on(table.status),
   ],
 );

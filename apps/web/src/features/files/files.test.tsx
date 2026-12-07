@@ -11,6 +11,7 @@ const sampleFiles: FileItem[] = [
   {
     id: '11111111-1111-1111-1111-111111111111',
     ownerId: '22222222-2222-2222-2222-222222222222',
+    folderId: null,
     name: 'architecture.pdf',
     mimeType: 'application/pdf',
     sizeBytes: 2048,

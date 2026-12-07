@@ -5,6 +5,7 @@ import { type FileRecord, files } from '../../db/schema/files.js';
 
 export interface CreateFileInput {
   ownerId: string;
+  folderId?: string | null;
   name: string;
   storageKey: string;
   mimeType: string;
@@ -24,6 +25,7 @@ export function toFileItem(record: FileRecord): FileItem {
   return {
     id: record.id,
     ownerId: record.ownerId,
+    folderId: record.folderId ?? null,
     name: record.name,
     mimeType: record.mimeType,
     sizeBytes: record.sizeBytes,
@@ -39,6 +41,7 @@ export const drizzleFileRepository: FileRepository = {
       .insert(files)
       .values({
         ownerId: input.ownerId,
+        folderId: input.folderId ?? null,
         name: input.name,
         storageKey: input.storageKey,
         mimeType: input.mimeType,

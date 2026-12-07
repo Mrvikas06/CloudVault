@@ -5,6 +5,7 @@ export const fileStatusSchema = z.enum(['pending', 'ready', 'failed']);
 export const fileItemSchema = z.object({
   id: z.string().uuid(),
   ownerId: z.string().uuid(),
+  folderId: z.string().uuid().nullable(),
   name: z.string(),
   mimeType: z.string(),
   sizeBytes: z.number().nonnegative(),
@@ -17,6 +18,7 @@ export const presignUploadSchema = z.object({
   fileName: z.string().trim().min(1, 'File name is required').max(255),
   mimeType: z.string().trim().min(1, 'MIME type is required').max(150),
   sizeBytes: z.number().int().positive('File size must be greater than 0'),
+  folderId: z.string().uuid().nullable().optional(),
 });
 
 export const confirmUploadSchema = z.object({

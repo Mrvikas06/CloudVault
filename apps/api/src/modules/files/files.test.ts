@@ -75,6 +75,7 @@ function createMockContext() {
       const rec: FileRecord = {
         id: crypto.randomUUID(),
         ownerId: input.ownerId,
+        folderId: input.folderId ?? null,
         name: input.name,
         storageKey: input.storageKey,
         mimeType: input.mimeType,
