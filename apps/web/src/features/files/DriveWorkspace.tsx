@@ -1,3 +1,4 @@
+import { type FileItem } from '@cloudvault/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, Folder, FolderPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -18,6 +19,7 @@ import { getFolderContentsRequest, moveItemsRequest } from '@/features/folders/f
 import { MoveDialog } from '@/features/folders/MoveDialog';
 import { NewFolderDialog } from '@/features/folders/NewFolderDialog';
 import { RenameDialog, type RenameTarget } from '@/features/folders/RenameDialog';
+import { PreviewModal } from '@/features/preview/PreviewModal';
 import { useAuthStore } from '@/stores/auth.store';
 import { useDriveStore } from '@/stores/drive.store';
 import { useSelectionStore } from '@/stores/selection.store';
@@ -49,6 +51,7 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
   const clearSelection = useSelectionStore((s) => s.clearSelection);
   const [newFolderOpen, setNewFolderOpen] = useState(false);
   const [moveDialogOpen, setMoveDialogOpen] = useState(false);
+  const [previewFile, setPreviewFile] = useState<FileItem | null>(null);
 
   useEffect(() => {
     clearSelection();
@@ -196,11 +199,13 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
             (viewMode === 'grid' ? (
               <FileGridView
                 files={filteredFiles}
+                onPreview={setPreviewFile}
                 onRename={(file) => setRenameTarget({ type: 'file', id: file.id, name: file.name })}
               />
             ) : (
               <FileListView
                 files={filteredFiles}
+                onPreview={setPreviewFile}
                 onRename={(file) => setRenameTarget({ type: 'file', id: file.id, name: file.name })}
               />
             ))}
@@ -214,6 +219,8 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
       />
 
       <RenameDialog target={renameTarget} onClose={() => setRenameTarget(null)} />
+
+      <PreviewModal file={previewFile} onClose={() => setPreviewFile(null)} />
 
       <MoveDialog
         open={moveDialogOpen}
