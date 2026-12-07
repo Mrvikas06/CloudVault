@@ -38,5 +38,14 @@ export function createShareController(shareService: ShareService) {
         next(err);
       }
     },
+
+    async getPublic(req: Request, res: Response, next: NextFunction): Promise<void> {
+      try {
+        const result = await shareService.getPublicShare(req.params.token as string);
+        res.status(200).json(result);
+      } catch (err) {
+        next(err);
+      }
+    },
   };
 }

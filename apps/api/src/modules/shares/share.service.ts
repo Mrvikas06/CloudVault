@@ -1,10 +1,26 @@
-import { type CreateShareInput, type ShareItem } from '@cloudvault/shared';
+import {
+  type CreateShareInput,
+  type PublicShareResponse,
+  type ShareItem,
+} from '@cloudvault/shared';
+import { type FileRecord } from '../../db/schema/files.js';
+import { type FolderRecord } from '../../db/schema/folders.js';
 import { type ShareRecord } from '../../db/schema/shares.js';
 import { AppError } from '../../middleware/error-handler.js';
-import { type FileRepository } from '../files/file.repository.js';
-import { type FolderRepository } from '../folders/folder.repository.js';
+import { type FileRepository, toFileItem } from '../files/file.repository.js';
+import { type FolderRepository, toFolderItem } from '../folders/folder.repository.js';
 import { type ShareRepository, toShareItem } from './share.repository.js';
 import { generateShareToken, getTokenPrefix, hashShareToken } from './share-token.js';
+
+export function toPublicFile(record: FileRecord) {
+  const { ownerId: _ownerId, ...rest } = toFileItem(record);
+  return rest;
+}
+
+export function toPublicFolder(record: FolderRecord) {
+  const { ownerId: _ownerId, ...rest } = toFolderItem(record);
+  return rest;
+}
 
 export interface ShareServiceDeps {
   shareRepo: ShareRepository;
@@ -122,6 +138,54 @@ export function createShareService({ shareRepo, fileRepo, folderRepo }: ShareSer
       );
 
       return { share: toShareItem(target, name) };
+    },
+
+    async getPublicShare(rawToken: string): Promise<PublicShareResponse> {
+      const tokenHash = hashShareToken(rawToken);
+      const share = await shareRepo.findByTokenHash(tokenHash);
+      if (!share) {
+        throw new AppError(404, 'SHARE_NOT_FOUND', 'Share link not found');
+      }
+
+      assertShareActive(share);
+
+      if (share.resourceType === 'file' && share.fileId) {
+        const file = await fileRepo.findByIdForOwner(share.fileId, share.ownerId);
+        if (!file || file.status !== 'ready') {
+          throw new AppError(404, 'SHARE_NOT_FOUND', 'Shared file is no longer available');
+        }
+        return {
+          resourceType: 'file',
+          permission: share.permission,
+          requiresPassword: false,
+          resourceName: file.name,
+          expiresAt: share.expiresAt ? share.expiresAt.toISOString() : null,
+          file: toPublicFile(file),
+          folder: null,
+          folders: [],
+          files: [],
+        };
+      }
+
+      if (share.resourceType === 'folder' && share.folderId) {
+        const folder = await folderRepo.findByIdForOwner(share.folderId, share.ownerId);
+        if (!folder) {
+          throw new AppError(404, 'SHARE_NOT_FOUND', 'Shared folder is no longer available');
+        }
+        return {
+          resourceType: 'folder',
+          permission: share.permission,
+          requiresPassword: false,
+          resourceName: folder.name,
+          expiresAt: share.expiresAt ? share.expiresAt.toISOString() : null,
+          file: null,
+          folder: toPublicFolder(folder),
+          folders: [],
+          files: [],
+        };
+      }
+
+      throw new AppError(404, 'SHARE_NOT_FOUND', 'Share target not found');
     },
   };
 }

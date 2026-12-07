@@ -31,6 +31,7 @@ export function createShareRouter(
     validateRequest({ params: shareIdParamsSchema }),
     controller.revoke,
   );
+  router.get('/public/:token', controller.getPublic);
 
   return router;
 }
