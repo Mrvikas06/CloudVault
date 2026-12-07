@@ -15,12 +15,14 @@ import {
   setDragItem,
 } from '@/features/folders/drag-drop';
 import { getFolderContentsRequest, moveItemsRequest } from '@/features/folders/folders.api';
+import { MoveDialog } from '@/features/folders/MoveDialog';
 import { NewFolderDialog } from '@/features/folders/NewFolderDialog';
 import { RenameDialog, type RenameTarget } from '@/features/folders/RenameDialog';
 import { useAuthStore } from '@/stores/auth.store';
 import { useDriveStore } from '@/stores/drive.store';
 import { useSelectionStore } from '@/stores/selection.store';
 import { useUploadStore } from '@/stores/upload.store';
+import { BulkActionsBar } from './BulkActionsBar';
 import { Dropzone } from './Dropzone';
 import { FileGridView } from './FileGridView';
 import { FileListView } from './FileListView';
@@ -41,10 +43,12 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
   const isAuthenticated = useAuthStore((s) => Boolean(s.accessToken));
   const currentFolderId = useDriveStore((s) => s.currentFolderId);
   const setCurrentFolderId = useDriveStore((s) => s.setCurrentFolderId);
+  const selectedFileIds = useSelectionStore((s) => s.selectedFileIds);
   const selectedFolderIds = useSelectionStore((s) => s.selectedFolderIds);
   const toggleFolder = useSelectionStore((s) => s.toggleFolder);
   const clearSelection = useSelectionStore((s) => s.clearSelection);
   const [newFolderOpen, setNewFolderOpen] = useState(false);
+  const [moveDialogOpen, setMoveDialogOpen] = useState(false);
 
   useEffect(() => {
     clearSelection();
@@ -210,6 +214,16 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
       />
 
       <RenameDialog target={renameTarget} onClose={() => setRenameTarget(null)} />
+
+      <MoveDialog
+        open={moveDialogOpen}
+        onOpenChange={setMoveDialogOpen}
+        fileIds={selectedFileIds}
+        folderIds={selectedFolderIds}
+        onMoved={clearSelection}
+      />
+
+      <BulkActionsBar onMoveSelected={() => setMoveDialogOpen(true)} />
 
       <UploadQueue />
     </div>
