@@ -6,8 +6,8 @@ import {
 import { type FileRecord } from '../../db/schema/files.js';
 import { type FolderRecord } from '../../db/schema/folders.js';
 import { type ShareRecord } from '../../db/schema/shares.js';
-import { AppError } from '../../middleware/error-handler.js';
 import { hashPassword, verifyPassword } from '../../lib/password.js';
+import { AppError } from '../../middleware/error-handler.js';
 import { type FileRepository, toFileItem } from '../files/file.repository.js';
 import { type FolderRepository, toFolderItem } from '../folders/folder.repository.js';
 import { type StorageService } from '../storage/storage.service.js';
@@ -68,6 +68,28 @@ export function createShareService({ shareRepo, fileRepo, folderRepo, storage }:
       return folder?.name ?? 'Deleted folder';
     }
     return 'Shared item';
+  }
+
+  async function isFolderInSubtree(
+    ownerId: string,
+    rootFolderId: string,
+    candidateFolderId: string | null,
+  ): Promise<boolean> {
+    if (!candidateFolderId) return false;
+    if (candidateFolderId === rootFolderId) return true;
+
+    const visited = new Set<string>();
+    let currentId: string | null = candidateFolderId;
+    while (currentId !== null) {
+      if (currentId === rootFolderId) return true;
+      if (visited.has(currentId)) return false;
+      visited.add(currentId);
+
+      const folder = await folderRepo.findByIdForOwner(currentId, ownerId);
+      if (!folder) return false;
+      currentId = folder.parentId ?? null;
+    }
+    return false;
   }
 
   return {
@@ -157,7 +179,11 @@ export function createShareService({ shareRepo, fileRepo, folderRepo, storage }:
       return { share: toShareItem(target, name) };
     },
 
-    async getPublicShare(rawToken: string, unlockToken?: string): Promise<PublicShareResponse> {
+    async getPublicShare(
+      rawToken: string,
+      unlockToken?: string,
+      subFolderId?: string,
+    ): Promise<PublicShareResponse> {
       const tokenHash = hashShareToken(rawToken);
       const share = await shareRepo.findByTokenHash(tokenHash);
       if (!share) {
@@ -209,20 +235,40 @@ export function createShareService({ shareRepo, fileRepo, folderRepo, storage }:
       }
 
       if (share.resourceType === 'folder' && share.folderId) {
-        const folder = await folderRepo.findByIdForOwner(share.folderId, share.ownerId);
-        if (!folder) {
+        const rootFolder = await folderRepo.findByIdForOwner(share.folderId, share.ownerId);
+        if (!rootFolder) {
           throw new AppError(404, 'SHARE_NOT_FOUND', 'Shared folder is no longer available');
         }
+
+        const targetFolderId = subFolderId ?? share.folderId;
+        const allowed = await isFolderInSubtree(share.ownerId, share.folderId, targetFolderId);
+        if (!allowed) {
+          throw new AppError(403, 'FORBIDDEN', 'Folder is outside the shared scope');
+        }
+
+        const targetFolder =
+          targetFolderId === share.folderId
+            ? rootFolder
+            : await folderRepo.findByIdForOwner(targetFolderId, share.ownerId);
+        if (!targetFolder) {
+          throw new AppError(404, 'FOLDER_NOT_FOUND', 'Folder not found');
+        }
+
+        const [childFolders, childFiles] = await Promise.all([
+          folderRepo.listByParent(share.ownerId, targetFolder.id),
+          fileRepo.listReadyByOwnerInFolder(share.ownerId, targetFolder.id),
+        ]);
+
         return {
           resourceType: 'folder',
           permission: share.permission,
           requiresPassword: false,
-          resourceName: folder.name,
+          resourceName: rootFolder.name,
           expiresAt: share.expiresAt ? share.expiresAt.toISOString() : null,
           file: null,
-          folder: toPublicFolder(folder),
-          folders: [],
-          files: [],
+          folder: toPublicFolder(targetFolder),
+          folders: childFolders.map(toPublicFolder),
+          files: childFiles.map(toPublicFile),
         };
       }
 
@@ -257,6 +303,7 @@ export function createShareService({ shareRepo, fileRepo, folderRepo, storage }:
     async getPublicDownload(
       rawToken: string,
       unlockToken?: string,
+      requestedFileId?: string,
     ): Promise<{ url: string; fileName: string; mimeType: string; sizeBytes: number }> {
       const tokenHash = hashShareToken(rawToken);
       const share = await shareRepo.findByTokenHash(tokenHash);
@@ -274,17 +321,36 @@ export function createShareService({ shareRepo, fileRepo, folderRepo, storage }:
         }
       }
 
-      if (share.resourceType !== 'file' || !share.fileId) {
-        throw new AppError(
-          400,
-          'INVALID_DOWNLOAD_TARGET',
-          'Specify a file inside the shared folder',
-        );
+      let targetFileId: string;
+      if (share.resourceType === 'file' && share.fileId) {
+        targetFileId = share.fileId;
+      } else if (share.resourceType === 'folder' && share.folderId) {
+        if (!requestedFileId) {
+          throw new AppError(
+            400,
+            'INVALID_DOWNLOAD_TARGET',
+            'Specify a fileId inside the shared folder',
+          );
+        }
+        targetFileId = requestedFileId;
+      } else {
+        throw new AppError(404, 'SHARE_NOT_FOUND', 'Share target not found');
       }
 
-      const file = await fileRepo.findByIdForOwner(share.fileId, share.ownerId);
+      const file = await fileRepo.findByIdForOwner(targetFileId, share.ownerId);
       if (!file || file.status !== 'ready') {
         throw new AppError(404, 'FILE_NOT_FOUND', 'Shared file is no longer available');
+      }
+
+      if (share.resourceType === 'folder' && share.folderId) {
+        const inScope = await isFolderInSubtree(
+          share.ownerId,
+          share.folderId,
+          file.folderId ?? null,
+        );
+        if (!inScope) {
+          throw new AppError(403, 'FORBIDDEN', 'File is outside the shared folder');
+        }
       }
 
       const url = await storage.getPresignedDownloadUrl({

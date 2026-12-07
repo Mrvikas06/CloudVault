@@ -42,7 +42,12 @@ export function createShareController(shareService: ShareService) {
     async getPublic(req: Request, res: Response, next: NextFunction): Promise<void> {
       try {
         const unlockToken = req.header('x-share-pass') ?? undefined;
-        const result = await shareService.getPublicShare(req.params.token as string, unlockToken);
+        const folderId = (req.query.folderId as string | undefined) || undefined;
+        const result = await shareService.getPublicShare(
+          req.params.token as string,
+          unlockToken,
+          folderId,
+        );
         res.status(200).json(result);
       } catch (err) {
         next(err);
@@ -62,9 +67,11 @@ export function createShareController(shareService: ShareService) {
     async downloadPublic(req: Request, res: Response, next: NextFunction): Promise<void> {
       try {
         const unlockToken = req.header('x-share-pass') ?? undefined;
+        const fileId = (req.query.fileId as string | undefined) || undefined;
         const result = await shareService.getPublicDownload(
           req.params.token as string,
           unlockToken,
+          fileId,
         );
         res.status(200).json(result);
       } catch (err) {
