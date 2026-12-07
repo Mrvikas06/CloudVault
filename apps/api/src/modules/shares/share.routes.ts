@@ -3,6 +3,10 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth } from '../../middleware/auth.js';
 import { AppError } from '../../middleware/error-handler.js';
+import {
+  type AuthRateLimitOptions,
+  createPublicShareRateLimiter,
+} from '../../middleware/rate-limit.js';
 import { validateRequest } from '../../middleware/validate.js';
 import { drizzleFileRepository } from '../files/file.repository.js';
 import { drizzleFolderRepository } from '../folders/folder.repository.js';
@@ -22,9 +26,11 @@ export function createShareRouter(
     folderRepo: drizzleFolderRepository,
     storage: s3StorageService,
   }),
+  rateLimitOptions?: AuthRateLimitOptions,
 ): Router {
   const router = Router();
   const controller = createShareController(shareService);
+  const publicRateLimiter = createPublicShareRateLimiter(rateLimitOptions);
 
   router.get('/', requireAuth, controller.list);
   router.post('/', requireAuth, validateRequest({ body: createShareSchema }), controller.create);
@@ -34,13 +40,14 @@ export function createShareRouter(
     validateRequest({ params: shareIdParamsSchema }),
     controller.revoke,
   );
-  router.get('/public/:token', controller.getPublic);
+  router.get('/public/:token', publicRateLimiter, controller.getPublic);
   router.post(
     '/public/:token/verify',
+    publicRateLimiter,
     validateRequest({ body: verifySharePasswordSchema }),
     controller.verifyPassword,
   );
-  router.get('/public/:token/download', controller.downloadPublic);
+  router.get('/public/:token/download', publicRateLimiter, controller.downloadPublic);
   router.all('/public/:token/*rest', (req, _res, next) => {
     if (req.method !== 'GET' && req.method !== 'POST') {
       next(new AppError(403, 'VIEWER_ONLY_SHARE', 'Public share links are read-only'));

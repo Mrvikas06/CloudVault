@@ -20,3 +20,20 @@ export function createAuthRateLimiter(options: AuthRateLimitOptions = {}): RateL
     },
   });
 }
+
+export function createPublicShareRateLimiter(
+  options: AuthRateLimitOptions = {},
+): RateLimitRequestHandler {
+  return rateLimit({
+    windowMs: options.windowMs ?? 60 * 1000,
+    limit: options.max ?? (config.isTest ? 1000 : 60),
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: {
+      error: {
+        code: 'RATE_LIMIT_EXCEEDED',
+        message: 'Too many share link requests. Please try again shortly.',
+      },
+    },
+  });
+}
