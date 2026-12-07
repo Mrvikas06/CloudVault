@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ApiRequestError } from '@/lib/api-client';
 import { CopyLinkButton } from './CopyLinkButton';
+import { type ExpiryPreset, ExpiryPicker, resolveExpiryIso } from './ExpiryPicker';
 import { createShareRequest } from './shares.api';
 
 export interface ShareTarget {
@@ -32,6 +33,8 @@ export function ShareDialog({ target, onClose }: ShareDialogProps) {
   const queryClient = useQueryClient();
   const [password, setPassword] = useState('');
   const [maxAccesses, setMaxAccesses] = useState('');
+  const [expiryPreset, setExpiryPreset] = useState<ExpiryPreset>('7d');
+  const [customExpiry, setCustomExpiry] = useState('');
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -40,6 +43,8 @@ export function ShareDialog({ target, onClose }: ShareDialogProps) {
     if (target) {
       setPassword('');
       setMaxAccesses('');
+      setExpiryPreset('7d');
+      setCustomExpiry('');
       setShareUrl(null);
       setError(null);
     }
@@ -60,12 +65,19 @@ export function ShareDialog({ target, onClose }: ShareDialogProps) {
       return;
     }
 
+    const expiresAt = resolveExpiryIso(expiryPreset, customExpiry);
+    if (expiryPreset === 'custom' && !expiresAt) {
+      setError('Please select a valid future expiration date');
+      return;
+    }
+
     setError(null);
     setIsSubmitting(true);
     try {
       const res = await createShareRequest({
         resourceType: target.type,
         ...(target.type === 'file' ? { fileId: target.id } : { folderId: target.id }),
+        expiresAt,
         password: password || undefined,
         maxAccesses: parsedMax,
       });
@@ -108,6 +120,13 @@ export function ShareDialog({ target, onClose }: ShareDialogProps) {
           </div>
         ) : (
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
+            <ExpiryPicker
+              preset={expiryPreset}
+              onPresetChange={setExpiryPreset}
+              customValue={customExpiry}
+              onCustomValueChange={setCustomExpiry}
+            />
+
             <div className="space-y-1.5">
               <Label htmlFor="share-password" className="flex items-center gap-1.5">
                 <Lock className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
