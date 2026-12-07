@@ -99,6 +99,15 @@ function createMockContext() {
         (f) => f.ownerId === ownerId && f.status === 'ready' && !f.isDeleted,
       );
     },
+    async listReadyByOwnerInFolder(ownerId, folderId) {
+      return Array.from(filesMap.values()).filter(
+        (f) =>
+          f.ownerId === ownerId &&
+          (f.folderId ?? null) === folderId &&
+          f.status === 'ready' &&
+          !f.isDeleted,
+      );
+    },
     async markReady(id, actualSizeBytes) {
       const rec = filesMap.get(id);
       if (!rec) throw new Error('Not found');

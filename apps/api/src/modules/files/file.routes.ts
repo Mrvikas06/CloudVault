@@ -10,6 +10,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth } from '../../middleware/auth.js';
 import { validateRequest } from '../../middleware/validate.js';
+import { drizzleFolderRepository } from '../folders/folder.repository.js';
 import { s3StorageService } from '../storage/storage.service.js';
 import { drizzleUserRepository } from '../users/user.repository.js';
 import { createFileController } from './file.controller.js';
@@ -25,6 +26,7 @@ export function createFileRouter(
     fileRepo: drizzleFileRepository,
     userRepo: drizzleUserRepository,
     storage: s3StorageService,
+    folderRepo: drizzleFolderRepository,
   }),
 ): Router {
   const router = Router();

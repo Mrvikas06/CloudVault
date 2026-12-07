@@ -8,6 +8,7 @@ import {
   type PresignUploadInput,
 } from '@cloudvault/shared';
 import { AppError } from '../../middleware/error-handler.js';
+import { type FolderRepository } from '../folders/folder.repository.js';
 import { buildSafeStorageKey, sanitizeFileName } from '../storage/storage-key.js';
 import { type StorageService } from '../storage/storage.service.js';
 import { type UserRepository } from '../users/user.repository.js';
@@ -18,9 +19,10 @@ export interface FileServiceDeps {
   fileRepo: FileRepository;
   userRepo: UserRepository;
   storage: StorageService;
+  folderRepo?: FolderRepository;
 }
 
-export function createFileService({ fileRepo, userRepo, storage }: FileServiceDeps) {
+export function createFileService({ fileRepo, userRepo, storage, folderRepo }: FileServiceDeps) {
   async function finalizePendingFile(userId: string, fileId: string): Promise<{ file: FileItem }> {
     const record = await fileRepo.findByIdForOwner(fileId, userId);
     if (!record) {
@@ -60,6 +62,14 @@ export function createFileService({ fileRepo, userRepo, storage }: FileServiceDe
       throw new AppError(404, 'USER_NOT_FOUND', 'User account not found');
     }
 
+    const folderId = input.folderId ?? null;
+    if (folderId !== null && folderRepo) {
+      const folder = await folderRepo.findByIdForOwner(folderId, userId);
+      if (!folder) {
+        throw new AppError(404, 'FOLDER_NOT_FOUND', 'Target folder not found');
+      }
+    }
+
     const mimeType = validateFileType(input.fileName, input.mimeType);
     validateUploadSize(input.sizeBytes, user.storageQuotaBytes, user.storageUsedBytes);
 
@@ -68,6 +78,7 @@ export function createFileService({ fileRepo, userRepo, storage }: FileServiceDe
 
     const record = await fileRepo.create({
       ownerId: userId,
+      folderId,
       name: safeDisplayName,
       storageKey,
       mimeType,

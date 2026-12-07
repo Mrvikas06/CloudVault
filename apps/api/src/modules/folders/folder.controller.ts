@@ -33,6 +33,18 @@ export function createFolderController(folderService: FolderService) {
       }
     },
 
+    async getContents(req: Request, res: Response, next: NextFunction): Promise<void> {
+      try {
+        const folderId =
+          (req.params.id as string | undefined) ??
+          ((req.query.folderId as string | undefined) || null);
+        const result = await folderService.getContents(getUserId(req), folderId);
+        res.status(200).json(result);
+      } catch (err) {
+        next(err);
+      }
+    },
+
     async create(req: Request, res: Response, next: NextFunction): Promise<void> {
       try {
         const result = await folderService.createFolder(

@@ -1,12 +1,19 @@
-import { type CreateFolderInput, type FolderBreadcrumb, type FolderItem } from '@cloudvault/shared';
+import {
+  type CreateFolderInput,
+  type FolderBreadcrumb,
+  type FolderContentsResponse,
+  type FolderItem,
+} from '@cloudvault/shared';
 import { AppError } from '../../middleware/error-handler.js';
+import { type FileRepository, toFileItem } from '../files/file.repository.js';
 import { type FolderRepository, toFolderItem } from './folder.repository.js';
 
 export interface FolderServiceDeps {
   folderRepo: FolderRepository;
+  fileRepo: FileRepository;
 }
 
-export function createFolderService({ folderRepo }: FolderServiceDeps) {
+export function createFolderService({ folderRepo, fileRepo }: FolderServiceDeps) {
   async function getBreadcrumbs(
     userId: string,
     folderId: string | null,
@@ -44,6 +51,30 @@ export function createFolderService({ folderRepo }: FolderServiceDeps) {
     async listTree(userId: string): Promise<{ folders: FolderItem[] }> {
       const records = await folderRepo.listAllByOwner(userId);
       return { folders: records.map(toFolderItem) };
+    },
+
+    async getContents(userId: string, folderId: string | null): Promise<FolderContentsResponse> {
+      let currentFolder: FolderItem | null = null;
+      if (folderId !== null) {
+        const record = await folderRepo.findByIdForOwner(folderId, userId);
+        if (!record) {
+          throw new AppError(404, 'FOLDER_NOT_FOUND', 'Folder not found');
+        }
+        currentFolder = toFolderItem(record);
+      }
+
+      const [breadcrumbs, childFolders, childFiles] = await Promise.all([
+        getBreadcrumbs(userId, folderId),
+        folderRepo.listByParent(userId, folderId),
+        fileRepo.listReadyByOwnerInFolder(userId, folderId),
+      ]);
+
+      return {
+        folder: currentFolder,
+        breadcrumbs,
+        folders: childFolders.map(toFolderItem),
+        files: childFiles.map(toFileItem),
+      };
     },
 
     async createFolder(userId: string, input: CreateFolderInput): Promise<{ folder: FolderItem }> {

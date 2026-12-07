@@ -1,5 +1,5 @@
 import { type FileItem } from '@cloudvault/shared';
-import { and, desc, eq, lt } from 'drizzle-orm';
+import { and, desc, eq, isNull, lt } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import { type FileRecord, files } from '../../db/schema/files.js';
 
@@ -16,6 +16,7 @@ export interface FileRepository {
   create(input: CreateFileInput): Promise<FileRecord>;
   findByIdForOwner(id: string, ownerId: string): Promise<FileRecord | null>;
   listReadyByOwner(ownerId: string): Promise<FileRecord[]>;
+  listReadyByOwnerInFolder(ownerId: string, folderId: string | null): Promise<FileRecord[]>;
   markReady(id: string, actualSizeBytes: number): Promise<FileRecord>;
   markFailed(id: string): Promise<void>;
   findStalePending(olderThan: Date): Promise<FileRecord[]>;
@@ -69,6 +70,22 @@ export const drizzleFileRepository: FileRepository = {
       .select()
       .from(files)
       .where(and(eq(files.ownerId, ownerId), eq(files.status, 'ready'), eq(files.isDeleted, false)))
+      .orderBy(desc(files.createdAt));
+  },
+
+  async listReadyByOwnerInFolder(ownerId, folderId) {
+    const folderCond = folderId === null ? isNull(files.folderId) : eq(files.folderId, folderId);
+    return db
+      .select()
+      .from(files)
+      .where(
+        and(
+          eq(files.ownerId, ownerId),
+          folderCond,
+          eq(files.status, 'ready'),
+          eq(files.isDeleted, false),
+        ),
+      )
       .orderBy(desc(files.createdAt));
   },
 

@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth } from '../../middleware/auth.js';
 import { validateRequest } from '../../middleware/validate.js';
+import { drizzleFileRepository } from '../files/file.repository.js';
 import { createFolderController } from './folder.controller.js';
 import { drizzleFolderRepository } from './folder.repository.js';
 import { createFolderService } from './folder.service.js';
@@ -11,8 +12,15 @@ const folderIdParamsSchema = z.object({
   id: z.string().uuid(),
 });
 
+const contentsQuerySchema = z.object({
+  folderId: z.string().uuid().optional(),
+});
+
 export function createFolderRouter(
-  folderService = createFolderService({ folderRepo: drizzleFolderRepository }),
+  folderService = createFolderService({
+    folderRepo: drizzleFolderRepository,
+    fileRepo: drizzleFileRepository,
+  }),
 ): Router {
   const router = Router();
   const controller = createFolderController(folderService);
@@ -20,6 +28,12 @@ export function createFolderRouter(
   router.use(requireAuth);
 
   router.get('/tree', controller.listTree);
+  router.get('/contents', validateRequest({ query: contentsQuerySchema }), controller.getContents);
+  router.get(
+    '/:id/contents',
+    validateRequest({ params: folderIdParamsSchema }),
+    controller.getContents,
+  );
   router.get('/:id/path', validateRequest({ params: folderIdParamsSchema }), controller.getPath);
   router.post('/', validateRequest({ body: createFolderSchema }), controller.create);
 
