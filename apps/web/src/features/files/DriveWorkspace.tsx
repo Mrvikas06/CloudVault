@@ -48,6 +48,7 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
   const selectedFileIds = useSelectionStore((s) => s.selectedFileIds);
   const selectedFolderIds = useSelectionStore((s) => s.selectedFolderIds);
   const toggleFolder = useSelectionStore((s) => s.toggleFolder);
+  const selectAll = useSelectionStore((s) => s.selectAll);
   const clearSelection = useSelectionStore((s) => s.clearSelection);
   const [newFolderOpen, setNewFolderOpen] = useState(false);
   const [moveDialogOpen, setMoveDialogOpen] = useState(false);
@@ -89,10 +90,6 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
     enabled: section === 'drive' && isAuthenticated,
   });
 
-  if (section !== 'drive') {
-    return <EmptyWorkspace section={section} searchQuery={searchQuery} />;
-  }
-
   const allFolders = data?.folders ?? [];
   const allFiles = data?.files ?? [];
   const breadcrumbs = data?.breadcrumbs ?? [];
@@ -103,6 +100,85 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
   const filteredFiles = query
     ? allFiles.filter((f) => f.name.toLowerCase().includes(query))
     : allFiles;
+
+  useEffect(() => {
+    if (section !== 'drive') return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null;
+      const isInput =
+        target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.isContentEditable;
+      if (isInput || newFolderOpen || moveDialogOpen || renameTarget || previewFile) {
+        return;
+      }
+
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'a') {
+        event.preventDefault();
+        selectAll(
+          filteredFiles.map((f) => f.id),
+          filteredFolders.map((f) => f.id),
+        );
+      } else if (event.key === 'Escape') {
+        clearSelection();
+      } else if (event.key === 'Backspace' && breadcrumbs.length > 0) {
+        event.preventDefault();
+        const parentCrumb = breadcrumbs.length >= 2 ? breadcrumbs[breadcrumbs.length - 2] : null;
+        setCurrentFolderId(parentCrumb ? parentCrumb.id : null);
+      } else if (event.key.toLowerCase() === 'n' && !event.metaKey && !event.ctrlKey) {
+        event.preventDefault();
+        setNewFolderOpen(true);
+      } else if (event.key === 'F2') {
+        if (selectedFileIds.length === 1 && selectedFolderIds.length === 0) {
+          const file = filteredFiles.find((f) => f.id === selectedFileIds[0]);
+          if (file) {
+            event.preventDefault();
+            setRenameTarget({ type: 'file', id: file.id, name: file.name });
+          }
+        } else if (selectedFolderIds.length === 1 && selectedFileIds.length === 0) {
+          const folder = filteredFolders.find((f) => f.id === selectedFolderIds[0]);
+          if (folder) {
+            event.preventDefault();
+            setRenameTarget({ type: 'folder', id: folder.id, name: folder.name });
+          }
+        }
+      } else if (event.key === 'Enter') {
+        if (selectedFileIds.length === 1 && selectedFolderIds.length === 0) {
+          const file = filteredFiles.find((f) => f.id === selectedFileIds[0]);
+          if (file) {
+            event.preventDefault();
+            setPreviewFile(file);
+          }
+        } else if (selectedFolderIds.length === 1 && selectedFileIds.length === 0) {
+          const folder = filteredFolders.find((f) => f.id === selectedFolderIds[0]);
+          if (folder) {
+            event.preventDefault();
+            setCurrentFolderId(folder.id);
+          }
+        }
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [
+    section,
+    newFolderOpen,
+    moveDialogOpen,
+    renameTarget,
+    previewFile,
+    filteredFiles,
+    filteredFolders,
+    breadcrumbs,
+    selectedFileIds,
+    selectedFolderIds,
+    selectAll,
+    clearSelection,
+    setCurrentFolderId,
+  ]);
+
+  if (section !== 'drive') {
+    return <EmptyWorkspace section={section} searchQuery={searchQuery} />;
+  }
 
   return (
     <div className="flex flex-1 flex-col gap-4">
