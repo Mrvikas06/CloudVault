@@ -8,7 +8,13 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getCurrentUserRequest } from '@/features/auth/auth.api';
 import { Breadcrumbs } from '@/features/folders/Breadcrumbs';
-import { getFolderContentsRequest } from '@/features/folders/folders.api';
+import {
+  type DraggedItem,
+  getDragItem,
+  hasCloudVaultDragItem,
+  setDragItem,
+} from '@/features/folders/drag-drop';
+import { getFolderContentsRequest, moveItemsRequest } from '@/features/folders/folders.api';
 import { NewFolderDialog } from '@/features/folders/NewFolderDialog';
 import { useAuthStore } from '@/stores/auth.store';
 import { useDriveStore } from '@/stores/drive.store';
@@ -33,6 +39,20 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
   const currentFolderId = useDriveStore((s) => s.currentFolderId);
   const setCurrentFolderId = useDriveStore((s) => s.setCurrentFolderId);
   const [newFolderOpen, setNewFolderOpen] = useState(false);
+  const [dragOverFolderId, setDragOverFolderId] = useState<string | null>(null);
+
+  async function handleDropMove(item: DraggedItem, targetFolderId: string | null) {
+    if (item.type === 'folder' && item.id === targetFolderId) return;
+    await moveItemsRequest({
+      fileIds: item.type === 'file' ? [item.id] : [],
+      folderIds: item.type === 'folder' ? [item.id] : [],
+      targetFolderId,
+    });
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['folders', 'contents'] }),
+      queryClient.invalidateQueries({ queryKey: ['folders', 'tree'] }),
+    ]);
+  }
 
   useEffect(() => {
     setOnFileCompleted(() => {
@@ -69,7 +89,11 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
   return (
     <div className="flex flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Breadcrumbs breadcrumbs={breadcrumbs} onNavigate={setCurrentFolderId} />
+        <Breadcrumbs
+          breadcrumbs={breadcrumbs}
+          onNavigate={setCurrentFolderId}
+          onDropItem={(item, targetId) => void handleDropMove(item, targetId)}
+        />
         <Button type="button" variant="outline" size="sm" onClick={() => setNewFolderOpen(true)}>
           <FolderPlus className="h-4 w-4" />
           <span>New folder</span>
@@ -105,9 +129,28 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
                 <button
                   key={folder.id}
                   type="button"
+                  draggable
+                  onDragStart={(e) => setDragItem(e, { type: 'folder', id: folder.id })}
+                  onDragOver={(e) => {
+                    if (hasCloudVaultDragItem(e)) {
+                      e.preventDefault();
+                      setDragOverFolderId(folder.id);
+                    }
+                  }}
+                  onDragLeave={() => setDragOverFolderId(null)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setDragOverFolderId(null);
+                    const item = getDragItem(e);
+                    if (item) void handleDropMove(item, folder.id);
+                  }}
                   onDoubleClick={() => setCurrentFolderId(folder.id)}
                   onClick={() => setCurrentFolderId(folder.id)}
-                  className="flex items-center gap-2.5 rounded-lg border border-border bg-surface-elevated px-3.5 py-2.5 text-left text-sm font-medium text-foreground shadow-xs transition-colors hover:border-border-strong hover:bg-surface-hover/50"
+                  className={`flex items-center gap-2.5 rounded-lg border bg-surface-elevated px-3.5 py-2.5 text-left text-sm font-medium text-foreground shadow-xs transition-colors hover:border-border-strong hover:bg-surface-hover/50 ${
+                    dragOverFolderId === folder.id
+                      ? 'border-primary bg-primary/5 ring-1 ring-primary'
+                      : 'border-border'
+                  }`}
                 >
                   <Folder className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                   <span className="truncate">{folder.name}</span>

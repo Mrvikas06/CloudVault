@@ -1,4 +1,5 @@
 import { type FileItem } from '@cloudvault/shared';
+import { setDragItem } from '@/features/folders/drag-drop';
 import { formatBytes } from '@/lib/format';
 import { DownloadButton } from './DownloadButton';
 import { FileTypeIcon } from './FileTypeIcon';
@@ -24,7 +25,12 @@ export function FileListView({ files }: FileListViewProps) {
         </thead>
         <tbody className="divide-y divide-border">
           {files.map((file) => (
-            <tr key={file.id} className="transition-colors hover:bg-surface-hover/60">
+            <tr
+              key={file.id}
+              draggable
+              onDragStart={(e) => setDragItem(e, { type: 'file', id: file.id })}
+              className="cursor-grab transition-colors hover:bg-surface-hover/60 active:cursor-grabbing"
+            >
               <td className="px-4 py-2.5">
                 <div className="flex items-center gap-2.5">
                   <FileTypeIcon
