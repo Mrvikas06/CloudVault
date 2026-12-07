@@ -147,6 +147,20 @@ export function createFolderService({ folderRepo, fileRepo }: FolderServiceDeps)
         }
       }
 
+      if (input.folderIds.length > 0 && input.targetFolderId !== null) {
+        const targetAncestors = await getBreadcrumbs(userId, input.targetFolderId);
+        const ancestorIds = new Set(targetAncestors.map((b) => b.id));
+        for (const folderId of input.folderIds) {
+          if (folderId === input.targetFolderId || ancestorIds.has(folderId)) {
+            throw new AppError(
+              400,
+              'FOLDER_CYCLE_DETECTED',
+              'Cannot move a folder into itself or a subfolder',
+            );
+          }
+        }
+      }
+
       if (input.fileIds.length > 0) {
         await fileRepo.moveMany(input.fileIds, userId, input.targetFolderId);
       }
