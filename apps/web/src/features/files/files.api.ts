@@ -71,6 +71,14 @@ export function presignDownloadRequest(
   );
 }
 
+export function presignPreviewRequest(
+  fileId: string,
+): Promise<{ url: string; fileName: string; mimeType: string; sizeBytes: number }> {
+  return apiFetch<{ url: string; fileName: string; mimeType: string; sizeBytes: number }>(
+    `/files/${fileId}/preview`,
+  );
+}
+
 export interface UploadProgressCallbacks {
   onProgress: (loadedBytes: number) => void;
   signal: AbortSignal;

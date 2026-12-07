@@ -1,17 +1,19 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, Folder } from 'lucide-react';
 import { useEffect } from 'react';
 import { EmptyWorkspace } from '@/components/layout/EmptyWorkspace';
 import { type NavSection } from '@/components/layout/Sidebar';
 import { type ViewMode } from '@/components/layout/TopBar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getCurrentUserRequest } from '@/features/auth/auth.api';
+import { Breadcrumbs } from '@/features/folders/Breadcrumbs';
+import { getFolderContentsRequest } from '@/features/folders/folders.api';
 import { useAuthStore } from '@/stores/auth.store';
+import { useDriveStore } from '@/stores/drive.store';
 import { useUploadStore } from '@/stores/upload.store';
 import { Dropzone } from './Dropzone';
 import { FileGridView } from './FileGridView';
 import { FileListView } from './FileListView';
-import { listFilesRequest } from './files.api';
 import { UploadQueue } from './UploadQueue';
 
 interface DriveWorkspaceProps {
@@ -26,10 +28,13 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
   const setOnFileCompleted = useUploadStore((s) => s.setOnFileCompleted);
   const setUser = useAuthStore((s) => s.setUser);
   const isAuthenticated = useAuthStore((s) => Boolean(s.accessToken));
+  const currentFolderId = useDriveStore((s) => s.currentFolderId);
+  const setCurrentFolderId = useDriveStore((s) => s.setCurrentFolderId);
 
   useEffect(() => {
     setOnFileCompleted(() => {
-      void queryClient.invalidateQueries({ queryKey: ['files'] });
+      void queryClient.invalidateQueries({ queryKey: ['folders', 'contents'] });
+      void queryClient.invalidateQueries({ queryKey: ['folders', 'tree'] });
       void getCurrentUserRequest()
         .then((res) => setUser(res.user))
         .catch(() => undefined);
@@ -38,8 +43,8 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
   }, [queryClient, setOnFileCompleted, setUser]);
 
   const { data, isLoading, isError, error } = useQuery({
-    queryKey: ['files'],
-    queryFn: listFilesRequest,
+    queryKey: ['folders', 'contents', currentFolderId],
+    queryFn: () => getFolderContentsRequest(currentFolderId),
     enabled: section === 'drive' && isAuthenticated,
   });
 
@@ -47,15 +52,24 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
     return <EmptyWorkspace section={section} searchQuery={searchQuery} />;
   }
 
+  const allFolders = data?.folders ?? [];
   const allFiles = data?.files ?? [];
+  const breadcrumbs = data?.breadcrumbs ?? [];
   const query = searchQuery.trim().toLowerCase();
+  const filteredFolders = query
+    ? allFolders.filter((f) => f.name.toLowerCase().includes(query))
+    : allFolders;
   const filteredFiles = query
     ? allFiles.filter((f) => f.name.toLowerCase().includes(query))
     : allFiles;
 
   return (
-    <div className="flex flex-1 flex-col gap-5">
-      <Dropzone onFilesSelected={enqueueFiles} />
+    <div className="flex flex-1 flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Breadcrumbs breadcrumbs={breadcrumbs} onNavigate={setCurrentFolderId} />
+      </div>
+
+      <Dropzone onFilesSelected={(files) => enqueueFiles(files, currentFolderId)} />
 
       {isLoading ? (
         <div className="space-y-2">
@@ -69,14 +83,39 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
           className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
         >
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{error instanceof Error ? error.message : 'Failed to load files'}</span>
+          <span>{error instanceof Error ? error.message : 'Failed to load folder contents'}</span>
         </div>
-      ) : filteredFiles.length === 0 ? (
+      ) : filteredFolders.length === 0 && filteredFiles.length === 0 ? (
         <EmptyWorkspace section={section} searchQuery={searchQuery} />
-      ) : viewMode === 'grid' ? (
-        <FileGridView files={filteredFiles} />
       ) : (
-        <FileListView files={filteredFiles} />
+        <div className="space-y-4">
+          {filteredFolders.length > 0 && (
+            <section
+              aria-label="Folders"
+              className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+            >
+              {filteredFolders.map((folder) => (
+                <button
+                  key={folder.id}
+                  type="button"
+                  onDoubleClick={() => setCurrentFolderId(folder.id)}
+                  onClick={() => setCurrentFolderId(folder.id)}
+                  className="flex items-center gap-2.5 rounded-lg border border-border bg-surface-elevated px-3.5 py-2.5 text-left text-sm font-medium text-foreground shadow-xs transition-colors hover:border-border-strong hover:bg-surface-hover/50"
+                >
+                  <Folder className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                  <span className="truncate">{folder.name}</span>
+                </button>
+              ))}
+            </section>
+          )}
+
+          {filteredFiles.length > 0 &&
+            (viewMode === 'grid' ? (
+              <FileGridView files={filteredFiles} />
+            ) : (
+              <FileListView files={filteredFiles} />
+            ))}
+        </div>
       )}
 
       <UploadQueue />

@@ -21,6 +21,7 @@ export interface UploadQueueItem {
   file: File;
   fileName: string;
   sizeBytes: number;
+  folderId: string | null;
   uploadedBytes: number;
   progress: number;
   status: UploadStatus;
@@ -34,7 +35,7 @@ interface UploadState {
   items: UploadQueueItem[];
   onFileCompleted: (() => void) | null;
   setOnFileCompleted: (cb: (() => void) | null) => void;
-  enqueueFiles: (files: File[]) => void;
+  enqueueFiles: (files: File[], folderId?: string | null) => void;
   cancelUpload: (id: string) => void;
   retryUpload: (id: string) => void;
   dismissUpload: (id: string) => void;
@@ -112,6 +113,7 @@ async function runSingleUpload(itemId: string) {
         fileName: item.fileName,
         mimeType,
         sizeBytes: item.sizeBytes,
+        folderId: item.folderId,
       });
 
       useUploadStore.setState((s) => ({
@@ -171,6 +173,7 @@ async function runSingleUpload(itemId: string) {
         fileName: item.fileName,
         mimeType,
         sizeBytes: item.sizeBytes,
+        folderId: item.folderId,
       });
 
       useUploadStore.setState((s) => ({
@@ -259,12 +262,13 @@ export const useUploadStore = create<UploadState>((set, get) => ({
   items: [],
   onFileCompleted: null,
   setOnFileCompleted: (cb) => set({ onFileCompleted: cb }),
-  enqueueFiles: (files) => {
+  enqueueFiles: (files, folderId = null) => {
     const nextItems: UploadQueueItem[] = files.map((file) => ({
       id: createQueueId(),
       file,
       fileName: file.name,
       sizeBytes: file.size,
+      folderId,
       uploadedBytes: 0,
       progress: 0,
       status: 'queued',
