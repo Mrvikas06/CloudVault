@@ -105,6 +105,24 @@ export function createShareService({ shareRepo, fileRepo, folderRepo }: ShareSer
       );
       return { shares: items };
     },
+
+    async revokeShare(userId: string, shareId: string): Promise<{ share: ShareItem }> {
+      const existing = await shareRepo.findByIdForOwner(shareId, userId);
+      if (!existing) {
+        throw new AppError(404, 'SHARE_NOT_FOUND', 'Share link not found');
+      }
+
+      const revoked = await shareRepo.revoke(shareId, userId);
+      const target = revoked ?? existing;
+      const name = await resolveResourceName(
+        userId,
+        target.resourceType,
+        target.fileId ?? null,
+        target.folderId ?? null,
+      );
+
+      return { share: toShareItem(target, name) };
+    },
   };
 }
 

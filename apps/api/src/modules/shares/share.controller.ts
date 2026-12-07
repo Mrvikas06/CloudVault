@@ -29,5 +29,14 @@ export function createShareController(shareService: ShareService) {
         next(err);
       }
     },
+
+    async revoke(req: Request, res: Response, next: NextFunction): Promise<void> {
+      try {
+        const result = await shareService.revokeShare(getUserId(req), req.params.id as string);
+        res.status(200).json(result);
+      } catch (err) {
+        next(err);
+      }
+    },
   };
 }
