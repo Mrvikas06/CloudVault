@@ -7,10 +7,17 @@ import { type FileRecord } from '../../db/schema/files.js';
 import { type FolderRecord } from '../../db/schema/folders.js';
 import { type ShareRecord } from '../../db/schema/shares.js';
 import { AppError } from '../../middleware/error-handler.js';
+import { hashPassword, verifyPassword } from '../../lib/password.js';
 import { type FileRepository, toFileItem } from '../files/file.repository.js';
 import { type FolderRepository, toFolderItem } from '../folders/folder.repository.js';
 import { type ShareRepository, toShareItem } from './share.repository.js';
-import { generateShareToken, getTokenPrefix, hashShareToken } from './share-token.js';
+import {
+  generateShareToken,
+  getTokenPrefix,
+  hashShareToken,
+  signShareUnlockToken,
+  verifyShareUnlockToken,
+} from './share-token.js';
 
 export function toPublicFile(record: FileRecord) {
   const { ownerId: _ownerId, ...rest } = toFileItem(record);
@@ -90,6 +97,8 @@ export function createShareService({ shareRepo, fileRepo, folderRepo }: ShareSer
         }
       }
 
+      const passwordHash = input.password ? await hashPassword(input.password) : null;
+
       const rawToken = generateShareToken();
       const tokenHash = hashShareToken(rawToken);
       const tokenPrefix = getTokenPrefix(rawToken);
@@ -101,7 +110,7 @@ export function createShareService({ shareRepo, fileRepo, folderRepo }: ShareSer
         folderId: input.resourceType === 'folder' ? input.folderId! : null,
         tokenHash,
         tokenPrefix,
-        passwordHash: null,
+        passwordHash,
         expiresAt,
         maxAccesses: null,
       });
@@ -146,7 +155,7 @@ export function createShareService({ shareRepo, fileRepo, folderRepo }: ShareSer
       return { share: toShareItem(target, name) };
     },
 
-    async getPublicShare(rawToken: string): Promise<PublicShareResponse> {
+    async getPublicShare(rawToken: string, unlockToken?: string): Promise<PublicShareResponse> {
       const tokenHash = hashShareToken(rawToken);
       const share = await shareRepo.findByTokenHash(tokenHash);
       if (!share) {
@@ -155,6 +164,29 @@ export function createShareService({ shareRepo, fileRepo, folderRepo }: ShareSer
 
       assertShareActive(share);
       assertViewerPermission(share);
+
+      if (share.passwordHash) {
+        const unlocked = Boolean(unlockToken && verifyShareUnlockToken(unlockToken, share.id));
+        if (!unlocked) {
+          const name = await resolveResourceName(
+            share.ownerId,
+            share.resourceType,
+            share.fileId ?? null,
+            share.folderId ?? null,
+          );
+          return {
+            resourceType: share.resourceType,
+            permission: share.permission,
+            requiresPassword: true,
+            resourceName: name,
+            expiresAt: share.expiresAt ? share.expiresAt.toISOString() : null,
+            file: null,
+            folder: null,
+            folders: [],
+            files: [],
+          };
+        }
+      }
 
       if (share.resourceType === 'file' && share.fileId) {
         const file = await fileRepo.findByIdForOwner(share.fileId, share.ownerId);
@@ -193,6 +225,31 @@ export function createShareService({ shareRepo, fileRepo, folderRepo }: ShareSer
       }
 
       throw new AppError(404, 'SHARE_NOT_FOUND', 'Share target not found');
+    },
+
+    async verifySharePassword(
+      rawToken: string,
+      password: string,
+    ): Promise<{ unlockToken: string; share: PublicShareResponse }> {
+      const tokenHash = hashShareToken(rawToken);
+      const share = await shareRepo.findByTokenHash(tokenHash);
+      if (!share) {
+        throw new AppError(404, 'SHARE_NOT_FOUND', 'Share link not found');
+      }
+
+      assertShareActive(share);
+      assertViewerPermission(share);
+
+      if (share.passwordHash) {
+        const valid = await verifyPassword(password, share.passwordHash);
+        if (!valid) {
+          throw new AppError(401, 'INVALID_SHARE_PASSWORD', 'Incorrect share password');
+        }
+      }
+
+      const unlockToken = signShareUnlockToken(share.id);
+      const publicPayload = await this.getPublicShare(rawToken, unlockToken);
+      return { unlockToken, share: publicPayload };
     },
   };
 }

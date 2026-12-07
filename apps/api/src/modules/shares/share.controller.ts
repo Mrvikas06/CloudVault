@@ -1,4 +1,4 @@
-import type { CreateShareInput } from '@cloudvault/shared';
+import type { CreateShareInput, VerifySharePasswordInput } from '@cloudvault/shared';
 import type { NextFunction, Request, Response } from 'express';
 import { AppError } from '../../middleware/error-handler.js';
 import type { ShareService } from './share.service.js';
@@ -41,7 +41,18 @@ export function createShareController(shareService: ShareService) {
 
     async getPublic(req: Request, res: Response, next: NextFunction): Promise<void> {
       try {
-        const result = await shareService.getPublicShare(req.params.token as string);
+        const unlockToken = req.header('x-share-pass') ?? undefined;
+        const result = await shareService.getPublicShare(req.params.token as string, unlockToken);
+        res.status(200).json(result);
+      } catch (err) {
+        next(err);
+      }
+    },
+
+    async verifyPassword(req: Request, res: Response, next: NextFunction): Promise<void> {
+      try {
+        const { password } = req.body as VerifySharePasswordInput;
+        const result = await shareService.verifySharePassword(req.params.token as string, password);
         res.status(200).json(result);
       } catch (err) {
         next(err);

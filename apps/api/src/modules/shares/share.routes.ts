@@ -1,4 +1,4 @@
-import { createShareSchema } from '@cloudvault/shared';
+import { createShareSchema, verifySharePasswordSchema } from '@cloudvault/shared';
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth } from '../../middleware/auth.js';
@@ -33,6 +33,11 @@ export function createShareRouter(
     controller.revoke,
   );
   router.get('/public/:token', controller.getPublic);
+  router.post(
+    '/public/:token/verify',
+    validateRequest({ body: verifySharePasswordSchema }),
+    controller.verifyPassword,
+  );
   router.all('/public/:token/*rest', (req, _res, next) => {
     if (req.method !== 'GET' && req.method !== 'POST') {
       next(new AppError(403, 'VIEWER_ONLY_SHARE', 'Public share links are read-only'));
