@@ -8,11 +8,13 @@ import { authRouter as defaultAuthRouter } from './modules/auth/auth.routes.js';
 import { fileRouter as defaultFileRouter } from './modules/files/file.routes.js';
 import { folderRouter as defaultFolderRouter } from './modules/folders/folder.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import { shareRouter as defaultShareRouter } from './modules/shares/share.routes.js';
 
 export interface AppDependencies {
   authRouter?: Router;
   fileRouter?: Router;
   folderRouter?: Router;
+  shareRouter?: Router;
 }
 
 export function createApp(deps: AppDependencies = {}): Express {
@@ -32,6 +34,7 @@ export function createApp(deps: AppDependencies = {}): Express {
   app.use('/api/auth', deps.authRouter ?? defaultAuthRouter);
   app.use('/api/files', deps.fileRouter ?? defaultFileRouter);
   app.use('/api/folders', deps.folderRouter ?? defaultFolderRouter);
+  app.use('/api/shares', deps.shareRouter ?? defaultShareRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
