@@ -13,9 +13,11 @@ import {
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { FolderTree } from '@/features/folders/FolderTree';
 import { formatBytes } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/stores/auth.store';
+import { useDriveStore } from '@/stores/drive.store';
 
 export type NavSection = 'drive' | 'shared' | 'recent' | 'activity' | 'trash';
 
@@ -116,7 +118,7 @@ export function Sidebar({
       </div>
 
       {/* Navigation */}
-      <nav aria-label="Primary navigation" className="flex-1 space-y-0.5 px-2">
+      <nav aria-label="Primary navigation" className="flex-1 space-y-0.5 overflow-y-auto px-2">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const isActive = activeSection === item.id;
@@ -126,6 +128,9 @@ export function Sidebar({
               type="button"
               onClick={() => {
                 onSelectSection(item.id);
+                if (item.id === 'drive') {
+                  useDriveStore.getState().setCurrentFolderId(null);
+                }
                 onCloseMobile();
               }}
               aria-current={isActive ? 'page' : undefined}
@@ -148,6 +153,15 @@ export function Sidebar({
                 <TooltipTrigger asChild>{button}</TooltipTrigger>
                 <TooltipContent side="right">{item.label}</TooltipContent>
               </Tooltip>
+            );
+          }
+
+          if (item.id === 'drive' && isActive) {
+            return (
+              <div key={item.id}>
+                {button}
+                <FolderTree onSelectFolder={onCloseMobile} />
+              </div>
             );
           }
 
