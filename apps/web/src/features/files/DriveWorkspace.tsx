@@ -1,13 +1,15 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, Folder } from 'lucide-react';
-import { useEffect } from 'react';
+import { AlertCircle, Folder, FolderPlus } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { EmptyWorkspace } from '@/components/layout/EmptyWorkspace';
 import { type NavSection } from '@/components/layout/Sidebar';
 import { type ViewMode } from '@/components/layout/TopBar';
+import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getCurrentUserRequest } from '@/features/auth/auth.api';
 import { Breadcrumbs } from '@/features/folders/Breadcrumbs';
 import { getFolderContentsRequest } from '@/features/folders/folders.api';
+import { NewFolderDialog } from '@/features/folders/NewFolderDialog';
 import { useAuthStore } from '@/stores/auth.store';
 import { useDriveStore } from '@/stores/drive.store';
 import { useUploadStore } from '@/stores/upload.store';
@@ -30,6 +32,7 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
   const isAuthenticated = useAuthStore((s) => Boolean(s.accessToken));
   const currentFolderId = useDriveStore((s) => s.currentFolderId);
   const setCurrentFolderId = useDriveStore((s) => s.setCurrentFolderId);
+  const [newFolderOpen, setNewFolderOpen] = useState(false);
 
   useEffect(() => {
     setOnFileCompleted(() => {
@@ -67,6 +70,10 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
     <div className="flex flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Breadcrumbs breadcrumbs={breadcrumbs} onNavigate={setCurrentFolderId} />
+        <Button type="button" variant="outline" size="sm" onClick={() => setNewFolderOpen(true)}>
+          <FolderPlus className="h-4 w-4" />
+          <span>New folder</span>
+        </Button>
       </div>
 
       <Dropzone onFilesSelected={(files) => enqueueFiles(files, currentFolderId)} />
@@ -117,6 +124,12 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
             ))}
         </div>
       )}
+
+      <NewFolderDialog
+        open={newFolderOpen}
+        onOpenChange={setNewFolderOpen}
+        parentId={currentFolderId}
+      />
 
       <UploadQueue />
     </div>
