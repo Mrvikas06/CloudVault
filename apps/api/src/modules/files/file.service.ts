@@ -207,6 +207,28 @@ export function createFileService({ fileRepo, userRepo, storage, folderRepo }: F
       };
     },
 
+    async getPresignedPreview(
+      userId: string,
+      fileId: string,
+    ): Promise<{ url: string; fileName: string; mimeType: string; sizeBytes: number }> {
+      const record = await fileRepo.findByIdForOwner(fileId, userId);
+      if (!record || record.status !== 'ready') {
+        throw new AppError(404, 'FILE_NOT_FOUND', 'File not found');
+      }
+
+      const url = await storage.getPresignedPreviewUrl({
+        key: record.storageKey,
+        mimeType: record.mimeType,
+      });
+
+      return {
+        url,
+        fileName: record.name,
+        mimeType: record.mimeType,
+        sizeBytes: record.sizeBytes,
+      };
+    },
+
     async renameFile(userId: string, fileId: string, name: string): Promise<{ file: FileItem }> {
       const sanitized = sanitizeFileName(name);
       const updated = await fileRepo.rename(fileId, userId, sanitized);

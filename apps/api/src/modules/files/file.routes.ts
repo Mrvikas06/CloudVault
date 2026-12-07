@@ -63,6 +63,11 @@ export function createFileRouter(
     validateRequest({ params: fileIdParamsSchema }),
     controller.presignDownload,
   );
+  router.get(
+    '/:id/preview',
+    validateRequest({ params: fileIdParamsSchema }),
+    controller.presignPreview,
+  );
   router.patch(
     '/:id/rename',
     validateRequest({ params: fileIdParamsSchema, body: renameItemSchema }),

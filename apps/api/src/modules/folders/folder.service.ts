@@ -161,6 +161,20 @@ export function createFolderService({ folderRepo, fileRepo }: FolderServiceDeps)
         }
       }
 
+      for (const fileId of input.fileIds) {
+        const ownedFile = await fileRepo.findByIdForOwner(fileId, userId);
+        if (!ownedFile) {
+          throw new AppError(404, 'FILE_NOT_FOUND', 'One or more files were not found');
+        }
+      }
+
+      for (const folderId of input.folderIds) {
+        const ownedFolder = await folderRepo.findByIdForOwner(folderId, userId);
+        if (!ownedFolder) {
+          throw new AppError(404, 'FOLDER_NOT_FOUND', 'One or more folders were not found');
+        }
+      }
+
       if (input.fileIds.length > 0) {
         await fileRepo.moveMany(input.fileIds, userId, input.targetFolderId);
       }

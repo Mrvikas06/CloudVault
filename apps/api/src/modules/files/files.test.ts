@@ -150,6 +150,9 @@ function createMockContext() {
     async getPresignedDownloadUrl({ key }) {
       return `https://storage.local/download/${encodeURIComponent(key)}`;
     },
+    async getPresignedPreviewUrl({ key }) {
+      return `https://storage.local/preview/${encodeURIComponent(key)}`;
+    },
     async headObject(key) {
       const obj = objectsMap.get(key);
       if (!obj) return null;

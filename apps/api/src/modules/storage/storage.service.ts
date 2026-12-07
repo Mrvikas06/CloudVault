@@ -46,6 +46,11 @@ export interface MultipartPart {
 export interface StorageService {
   getPresignedUploadUrl(params: PresignUploadParams): Promise<string>;
   getPresignedDownloadUrl(params: PresignDownloadParams): Promise<string>;
+  getPresignedPreviewUrl(params: {
+    key: string;
+    mimeType: string;
+    expiresInSeconds?: number;
+  }): Promise<string>;
   headObject(key: string): Promise<ObjectMetadata | null>;
   deleteObject(key: string): Promise<void>;
   listObjects(prefix: string): Promise<ListedObject[]>;
@@ -88,6 +93,18 @@ export const s3StorageService: StorageService = {
       Bucket: config.s3.bucket,
       Key: key,
       ResponseContentDisposition: `attachment; filename="${safeName}"`,
+    });
+    return getSignedUrl(s3PresignClient, command, {
+      expiresIn: expiresInSeconds ?? DEFAULT_EXPIRY_SECONDS,
+    });
+  },
+
+  async getPresignedPreviewUrl({ key, mimeType, expiresInSeconds }) {
+    const command = new GetObjectCommand({
+      Bucket: config.s3.bucket,
+      Key: key,
+      ResponseContentType: mimeType,
+      ResponseContentDisposition: 'inline',
     });
     return getSignedUrl(s3PresignClient, command, {
       expiresIn: expiresInSeconds ?? DEFAULT_EXPIRY_SECONDS,

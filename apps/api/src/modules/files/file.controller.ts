@@ -108,6 +108,18 @@ export function createFileController(fileService: FileService) {
       }
     },
 
+    async presignPreview(req: Request, res: Response, next: NextFunction): Promise<void> {
+      try {
+        const result = await fileService.getPresignedPreview(
+          getUserId(req),
+          req.params.id as string,
+        );
+        res.status(200).json(result);
+      } catch (err) {
+        next(err);
+      }
+    },
+
     async rename(req: Request, res: Response, next: NextFunction): Promise<void> {
       try {
         const { name } = req.body as RenameItemInput;
