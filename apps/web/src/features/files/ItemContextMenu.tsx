@@ -1,4 +1,4 @@
-import { Download, Eye, FolderInput, FolderOpen, Pencil } from 'lucide-react';
+import { Download, Eye, FolderInput, FolderOpen, Pencil, Share2 } from 'lucide-react';
 import { type ReactNode } from 'react';
 import {
   ContextMenu,
@@ -12,6 +12,7 @@ interface ItemContextMenuProps {
   type: 'file' | 'folder';
   onOpen: () => void;
   onDownload?: () => void;
+  onShare?: () => void;
   onRename: () => void;
   onMove?: () => void;
   children: ReactNode;
@@ -21,6 +22,7 @@ export function ItemContextMenu({
   type,
   onOpen,
   onDownload,
+  onShare,
   onRename,
   onMove,
   children,
@@ -47,6 +49,13 @@ export function ItemContextMenu({
           <ContextMenuItem onSelect={onDownload}>
             <Download className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
             <span>Download</span>
+          </ContextMenuItem>
+        )}
+
+        {onShare && (
+          <ContextMenuItem onSelect={onShare}>
+            <Share2 className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+            <span>Share</span>
           </ContextMenuItem>
         )}
 

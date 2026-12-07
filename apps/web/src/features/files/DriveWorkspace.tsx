@@ -20,6 +20,7 @@ import { MoveDialog } from '@/features/folders/MoveDialog';
 import { NewFolderDialog } from '@/features/folders/NewFolderDialog';
 import { RenameDialog, type RenameTarget } from '@/features/folders/RenameDialog';
 import { PreviewModal } from '@/features/preview/PreviewModal';
+import { ShareDialog, type ShareTarget } from '@/features/shares/ShareDialog';
 import { useAuthStore } from '@/stores/auth.store';
 import { useDriveStore } from '@/stores/drive.store';
 import { useSelectionStore } from '@/stores/selection.store';
@@ -53,6 +54,7 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
   const [newFolderOpen, setNewFolderOpen] = useState(false);
   const [moveDialogOpen, setMoveDialogOpen] = useState(false);
   const [previewFile, setPreviewFile] = useState<FileItem | null>(null);
+  const [shareTarget, setShareTarget] = useState<ShareTarget | null>(null);
 
   useEffect(() => {
     clearSelection();
@@ -226,6 +228,9 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
                     key={folder.id}
                     type="folder"
                     onOpen={() => setCurrentFolderId(folder.id)}
+                    onShare={() =>
+                      setShareTarget({ type: 'folder', id: folder.id, name: folder.name })
+                    }
                     onRename={() =>
                       setRenameTarget({ type: 'folder', id: folder.id, name: folder.name })
                     }
@@ -276,12 +281,14 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
               <FileGridView
                 files={filteredFiles}
                 onPreview={setPreviewFile}
+                onShare={(file) => setShareTarget({ type: 'file', id: file.id, name: file.name })}
                 onRename={(file) => setRenameTarget({ type: 'file', id: file.id, name: file.name })}
               />
             ) : (
               <FileListView
                 files={filteredFiles}
                 onPreview={setPreviewFile}
+                onShare={(file) => setShareTarget({ type: 'file', id: file.id, name: file.name })}
                 onRename={(file) => setRenameTarget({ type: 'file', id: file.id, name: file.name })}
               />
             ))}
@@ -297,6 +304,8 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
       <RenameDialog target={renameTarget} onClose={() => setRenameTarget(null)} />
 
       <PreviewModal file={previewFile} onClose={() => setPreviewFile(null)} />
+
+      <ShareDialog target={shareTarget} onClose={() => setShareTarget(null)} />
 
       <MoveDialog
         open={moveDialogOpen}

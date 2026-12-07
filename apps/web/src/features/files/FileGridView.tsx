@@ -12,9 +12,10 @@ interface FileGridViewProps {
   onRename?: (file: FileItem) => void;
   onPreview?: (file: FileItem) => void;
   onMove?: (file: FileItem) => void;
+  onShare?: (file: FileItem) => void;
 }
 
-export function FileGridView({ files, onRename, onPreview, onMove }: FileGridViewProps) {
+export function FileGridView({ files, onRename, onPreview, onMove, onShare }: FileGridViewProps) {
   const selectedFileIds = useSelectionStore((s) => s.selectedFileIds);
   const toggleFile = useSelectionStore((s) => s.toggleFile);
   const selectOnlyFile = useSelectionStore((s) => s.selectOnlyFile);
@@ -28,6 +29,7 @@ export function FileGridView({ files, onRename, onPreview, onMove }: FileGridVie
             key={file.id}
             type="file"
             onOpen={() => onPreview?.(file)}
+            onShare={onShare ? () => onShare(file) : undefined}
             onRename={() => onRename?.(file)}
             onMove={onMove ? () => onMove(file) : undefined}
           >

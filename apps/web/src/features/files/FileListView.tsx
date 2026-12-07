@@ -12,9 +12,10 @@ interface FileListViewProps {
   onRename?: (file: FileItem) => void;
   onPreview?: (file: FileItem) => void;
   onMove?: (file: FileItem) => void;
+  onShare?: (file: FileItem) => void;
 }
 
-export function FileListView({ files, onRename, onPreview, onMove }: FileListViewProps) {
+export function FileListView({ files, onRename, onPreview, onMove, onShare }: FileListViewProps) {
   const selectedFileIds = useSelectionStore((s) => s.selectedFileIds);
   const toggleFile = useSelectionStore((s) => s.toggleFile);
   const selectOnlyFile = useSelectionStore((s) => s.selectOnlyFile);
@@ -44,6 +45,7 @@ export function FileListView({ files, onRename, onPreview, onMove }: FileListVie
                 key={file.id}
                 type="file"
                 onOpen={() => onPreview?.(file)}
+                onShare={onShare ? () => onShare(file) : undefined}
                 onRename={() => onRename?.(file)}
                 onMove={onMove ? () => onMove(file) : undefined}
               >
