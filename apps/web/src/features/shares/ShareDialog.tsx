@@ -14,6 +14,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ApiRequestError } from '@/lib/api-client';
+import { CopyLinkButton } from './CopyLinkButton';
 import { createShareRequest } from './shares.api';
 
 export interface ShareTarget {
@@ -94,7 +95,10 @@ export function ShareDialog({ target, onClose }: ShareDialogProps) {
           <div className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="generated-share-url">Share link</Label>
-              <Input id="generated-share-url" value={shareUrl} readOnly />
+              <div className="flex items-center gap-2">
+                <Input id="generated-share-url" value={shareUrl} readOnly />
+                <CopyLinkButton url={shareUrl} />
+              </div>
             </div>
             <DialogFooter>
               <Button type="button" onClick={onClose}>
