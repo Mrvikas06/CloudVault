@@ -1,4 +1,5 @@
 import { type CreateShareInput, type ShareItem } from '@cloudvault/shared';
+import { type ShareRecord } from '../../db/schema/shares.js';
 import { AppError } from '../../middleware/error-handler.js';
 import { type FileRepository } from '../files/file.repository.js';
 import { type FolderRepository } from '../folders/folder.repository.js';
@@ -9,6 +10,15 @@ export interface ShareServiceDeps {
   shareRepo: ShareRepository;
   fileRepo: FileRepository;
   folderRepo: FolderRepository;
+}
+
+export function assertShareActive(share: ShareRecord): void {
+  if (share.revokedAt !== null) {
+    throw new AppError(410, 'SHARE_REVOKED', 'This share link has been revoked');
+  }
+  if (share.expiresAt !== null && share.expiresAt <= new Date()) {
+    throw new AppError(410, 'SHARE_EXPIRED', 'This share link has expired');
+  }
 }
 
 export function createShareService({ shareRepo, fileRepo, folderRepo }: ShareServiceDeps) {
@@ -50,6 +60,14 @@ export function createShareService({ shareRepo, fileRepo, folderRepo }: ShareSer
         resourceName = folder.name;
       }
 
+      let expiresAt: Date | null = null;
+      if (input.expiresAt) {
+        expiresAt = new Date(input.expiresAt);
+        if (Number.isNaN(expiresAt.getTime()) || expiresAt <= new Date()) {
+          throw new AppError(400, 'INVALID_EXPIRY', 'Expiry date must be in the future');
+        }
+      }
+
       const rawToken = generateShareToken();
       const tokenHash = hashShareToken(rawToken);
       const tokenPrefix = getTokenPrefix(rawToken);
@@ -62,7 +80,7 @@ export function createShareService({ shareRepo, fileRepo, folderRepo }: ShareSer
         tokenHash,
         tokenPrefix,
         passwordHash: null,
-        expiresAt: null,
+        expiresAt,
         maxAccesses: null,
       });
 
