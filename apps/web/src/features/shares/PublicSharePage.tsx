@@ -1,5 +1,5 @@
 import { type PublicShareResponse } from '@cloudvault/shared';
-import { AlertCircle, ArrowLeft, Cloud, Download, Eye, Folder, Loader2, Lock } from 'lucide-react';
+import { ArrowLeft, Cloud, Download, Eye, Folder, Loader2, Lock } from 'lucide-react';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { FileTypeIcon } from '@/features/files/FileTypeIcon';
 import { ApiRequestError } from '@/lib/api-client';
 import { formatBytes } from '@/lib/format';
+import { ShareErrorScreen } from './ShareErrorScreen';
 import {
   getPublicDownloadRequest,
   getPublicShareRequest,
@@ -122,14 +123,7 @@ export function PublicSharePage() {
             <Skeleton className="h-24 w-full" />
           </div>
         ) : errorCode ? (
-          <div
-            role="alert"
-            className="flex flex-col items-center rounded-xl border border-border bg-surface-elevated p-8 text-center shadow-sm"
-          >
-            <AlertCircle className="mb-3 h-8 w-8 text-destructive" aria-hidden="true" />
-            <h1 className="text-lg font-semibold text-foreground">Share unavailable</h1>
-            <p className="mt-1 text-sm text-muted-foreground">{errorMessage}</p>
-          </div>
+          <ShareErrorScreen code={errorCode} message={errorMessage} />
         ) : data?.requiresPassword ? (
           <div className="mx-auto w-full max-w-sm rounded-xl border border-border bg-surface-elevated p-6 shadow-sm">
             <div className="mb-4 flex items-center gap-2.5">
