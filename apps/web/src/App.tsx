@@ -10,6 +10,7 @@ import { LoginPage } from '@/features/auth/LoginPage';
 import { ProtectedRoute } from '@/features/auth/ProtectedRoute';
 import { RegisterPage } from '@/features/auth/RegisterPage';
 import { useAuthBootstrap } from '@/features/auth/useAuthBootstrap';
+import { PublicSharePage } from '@/features/shares/PublicSharePage';
 import { useAuthStore } from '@/stores/auth.store';
 
 function TopBarActions() {
@@ -50,6 +51,8 @@ function AppRoutes() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
       </Route>
+
+      <Route path="/share/:token" element={<PublicSharePage />} />
 
       <Route element={<ProtectedRoute />}>
         <Route path="/" element={<AppShell topBarActions={<TopBarActions />} />} />
