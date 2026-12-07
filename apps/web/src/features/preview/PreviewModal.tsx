@@ -60,6 +60,7 @@ export function PreviewModal({ file, onClose }: PreviewModalProps) {
   }, [file]);
 
   const isImage = file?.mimeType.toLowerCase().startsWith('image/') ?? false;
+  const isPdf = file?.mimeType.toLowerCase() === 'application/pdf';
 
   return (
     <Dialog open={Boolean(file)} onOpenChange={(open) => !open && onClose()}>
@@ -116,6 +117,12 @@ export function PreviewModal({ file, onClose }: PreviewModalProps) {
                   : 'max-h-[62vh] max-w-full cursor-zoom-in rounded-md object-contain'
               }
               onClick={() => setZoomed((z) => !z)}
+            />
+          ) : isPdf && previewUrl ? (
+            <iframe
+              src={previewUrl}
+              title={file?.name ?? 'PDF preview'}
+              className="h-[62vh] w-full rounded-md border border-border bg-background"
             />
           ) : (
             <p className="text-sm text-muted-foreground">
