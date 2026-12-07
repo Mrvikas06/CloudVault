@@ -1,10 +1,12 @@
 import { type ShareItem } from '@cloudvault/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, Ban, File, Folder, Link2, Lock } from 'lucide-react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/stores/auth.store';
+import { RevokeLinkDialog } from './RevokeLinkDialog';
 import { listSharesRequest, revokeShareRequest } from './shares.api';
 
 export function getShareStatus(share: ShareItem): {
@@ -31,6 +33,8 @@ interface ManageLinksPageProps {
 export function ManageLinksPage({ searchQuery = '' }: ManageLinksPageProps) {
   const queryClient = useQueryClient();
   const isAuthenticated = useAuthStore((s) => Boolean(s.accessToken));
+  const [revokeTarget, setRevokeTarget] = useState<ShareItem | null>(null);
+  const [isRevoking, setIsRevoking] = useState(false);
 
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ['shares'],
@@ -38,9 +42,16 @@ export function ManageLinksPage({ searchQuery = '' }: ManageLinksPageProps) {
     enabled: isAuthenticated,
   });
 
-  async function handleRevoke(shareId: string) {
-    await revokeShareRequest(shareId);
-    await queryClient.invalidateQueries({ queryKey: ['shares'] });
+  async function handleConfirmRevoke() {
+    if (!revokeTarget) return;
+    setIsRevoking(true);
+    try {
+      await revokeShareRequest(revokeTarget.id);
+      await queryClient.invalidateQueries({ queryKey: ['shares'] });
+      setRevokeTarget(null);
+    } finally {
+      setIsRevoking(false);
+    }
   }
 
   const allShares = data?.shares ?? [];
@@ -155,7 +166,7 @@ export function ManageLinksPage({ searchQuery = '' }: ManageLinksPageProps) {
                       type="button"
                       variant="ghost"
                       size="sm"
-                      onClick={() => void handleRevoke(share.id)}
+                      onClick={() => setRevokeTarget(share)}
                       className="h-7 gap-1.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
                     >
                       <Ban className="h-3.5 w-3.5" />
@@ -168,6 +179,13 @@ export function ManageLinksPage({ searchQuery = '' }: ManageLinksPageProps) {
           })}
         </tbody>
       </table>
+
+      <RevokeLinkDialog
+        share={revokeTarget}
+        isRevoking={isRevoking}
+        onConfirm={() => void handleConfirmRevoke()}
+        onClose={() => setRevokeTarget(null)}
+      />
     </div>
   );
 }
