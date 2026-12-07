@@ -2,6 +2,7 @@ import { createShareSchema } from '@cloudvault/shared';
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth } from '../../middleware/auth.js';
+import { AppError } from '../../middleware/error-handler.js';
 import { validateRequest } from '../../middleware/validate.js';
 import { drizzleFileRepository } from '../files/file.repository.js';
 import { drizzleFolderRepository } from '../folders/folder.repository.js';
@@ -32,6 +33,13 @@ export function createShareRouter(
     controller.revoke,
   );
   router.get('/public/:token', controller.getPublic);
+  router.all('/public/:token/*rest', (req, _res, next) => {
+    if (req.method !== 'GET' && req.method !== 'POST') {
+      next(new AppError(403, 'VIEWER_ONLY_SHARE', 'Public share links are read-only'));
+      return;
+    }
+    next();
+  });
 
   return router;
 }

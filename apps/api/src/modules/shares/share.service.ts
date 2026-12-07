@@ -37,6 +37,12 @@ export function assertShareActive(share: ShareRecord): void {
   }
 }
 
+export function assertViewerPermission(share: ShareRecord): void {
+  if (share.permission !== 'viewer') {
+    throw new AppError(403, 'FORBIDDEN', 'Share link only grants viewer permission');
+  }
+}
+
 export function createShareService({ shareRepo, fileRepo, folderRepo }: ShareServiceDeps) {
   async function resolveResourceName(
     ownerId: string,
@@ -148,6 +154,7 @@ export function createShareService({ shareRepo, fileRepo, folderRepo }: ShareSer
       }
 
       assertShareActive(share);
+      assertViewerPermission(share);
 
       if (share.resourceType === 'file' && share.fileId) {
         const file = await fileRepo.findByIdForOwner(share.fileId, share.ownerId);
