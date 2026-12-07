@@ -20,6 +20,7 @@ import { MoveDialog } from '@/features/folders/MoveDialog';
 import { NewFolderDialog } from '@/features/folders/NewFolderDialog';
 import { RenameDialog, type RenameTarget } from '@/features/folders/RenameDialog';
 import { PreviewModal } from '@/features/preview/PreviewModal';
+import { ManageLinksPage } from '@/features/shares/ManageLinksPage';
 import { ShareDialog, type ShareTarget } from '@/features/shares/ShareDialog';
 import { useAuthStore } from '@/stores/auth.store';
 import { useDriveStore } from '@/stores/drive.store';
@@ -177,6 +178,10 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
     clearSelection,
     setCurrentFolderId,
   ]);
+
+  if (section === 'shared') {
+    return <ManageLinksPage searchQuery={searchQuery} />;
+  }
 
   if (section !== 'drive') {
     return <EmptyWorkspace section={section} searchQuery={searchQuery} />;

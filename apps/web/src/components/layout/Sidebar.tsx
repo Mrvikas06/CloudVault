@@ -27,7 +27,7 @@ export const NAV_ITEMS: Array<{
   icon: typeof FolderOpen;
 }> = [
   { id: 'drive', label: 'My Drive', icon: FolderOpen },
-  { id: 'shared', label: 'Shared with me', icon: Share2 },
+  { id: 'shared', label: 'Shared links', icon: Share2 },
   { id: 'recent', label: 'Recent', icon: Clock },
   { id: 'activity', label: 'Activity', icon: Activity },
   { id: 'trash', label: 'Trash', icon: Trash2 },
