@@ -1,4 +1,4 @@
-import { type CreateFolderInput, type FolderItem } from '@cloudvault/shared';
+import { type CreateFolderInput, type FolderBreadcrumb, type FolderItem } from '@cloudvault/shared';
 import { AppError } from '../../middleware/error-handler.js';
 import { type FolderRepository, toFolderItem } from './folder.repository.js';
 
@@ -7,7 +7,45 @@ export interface FolderServiceDeps {
 }
 
 export function createFolderService({ folderRepo }: FolderServiceDeps) {
+  async function getBreadcrumbs(
+    userId: string,
+    folderId: string | null,
+  ): Promise<FolderBreadcrumb[]> {
+    if (folderId === null) return [];
+
+    const trail: FolderBreadcrumb[] = [];
+    const visited = new Set<string>();
+    let currentId: string | null = folderId;
+
+    while (currentId !== null) {
+      if (visited.has(currentId)) {
+        break;
+      }
+      visited.add(currentId);
+
+      const folder = await folderRepo.findByIdForOwner(currentId, userId);
+      if (!folder) {
+        if (trail.length === 0) {
+          throw new AppError(404, 'FOLDER_NOT_FOUND', 'Folder not found');
+        }
+        break;
+      }
+
+      trail.unshift({ id: folder.id, name: folder.name });
+      currentId = folder.parentId ?? null;
+    }
+
+    return trail;
+  }
+
   return {
+    getBreadcrumbs,
+
+    async listTree(userId: string): Promise<{ folders: FolderItem[] }> {
+      const records = await folderRepo.listAllByOwner(userId);
+      return { folders: records.map(toFolderItem) };
+    },
+
     async createFolder(userId: string, input: CreateFolderInput): Promise<{ folder: FolderItem }> {
       const parentId = input.parentId ?? null;
       if (parentId !== null) {

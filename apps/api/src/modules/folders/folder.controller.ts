@@ -12,6 +12,27 @@ function getUserId(req: Request): string {
 
 export function createFolderController(folderService: FolderService) {
   return {
+    async listTree(req: Request, res: Response, next: NextFunction): Promise<void> {
+      try {
+        const result = await folderService.listTree(getUserId(req));
+        res.status(200).json(result);
+      } catch (err) {
+        next(err);
+      }
+    },
+
+    async getPath(req: Request, res: Response, next: NextFunction): Promise<void> {
+      try {
+        const breadcrumbs = await folderService.getBreadcrumbs(
+          getUserId(req),
+          req.params.id as string,
+        );
+        res.status(200).json({ breadcrumbs });
+      } catch (err) {
+        next(err);
+      }
+    },
+
     async create(req: Request, res: Response, next: NextFunction): Promise<void> {
       try {
         const result = await folderService.createFolder(
