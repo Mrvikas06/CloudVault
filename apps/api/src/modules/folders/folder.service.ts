@@ -3,6 +3,7 @@ import {
   type FolderBreadcrumb,
   type FolderContentsResponse,
   type FolderItem,
+  type MoveItemsInput,
   type RenameItemInput,
 } from '@cloudvault/shared';
 import { AppError } from '../../middleware/error-handler.js';
@@ -136,6 +137,25 @@ export function createFolderService({ folderRepo, fileRepo }: FolderServiceDeps)
       }
 
       return { folder: toFolderItem(updated) };
+    },
+
+    async moveItems(userId: string, input: MoveItemsInput): Promise<{ movedCount: number }> {
+      if (input.targetFolderId !== null) {
+        const target = await folderRepo.findByIdForOwner(input.targetFolderId, userId);
+        if (!target) {
+          throw new AppError(404, 'FOLDER_NOT_FOUND', 'Target folder not found');
+        }
+      }
+
+      if (input.fileIds.length > 0) {
+        await fileRepo.moveMany(input.fileIds, userId, input.targetFolderId);
+      }
+
+      if (input.folderIds.length > 0) {
+        await folderRepo.moveMany(input.folderIds, userId, input.targetFolderId);
+      }
+
+      return { movedCount: input.fileIds.length + input.folderIds.length };
     },
   };
 }

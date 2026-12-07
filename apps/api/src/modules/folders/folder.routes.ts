@@ -1,4 +1,4 @@
-import { createFolderSchema, renameItemSchema } from '@cloudvault/shared';
+import { createFolderSchema, moveItemsSchema, renameItemSchema } from '@cloudvault/shared';
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth } from '../../middleware/auth.js';
@@ -36,6 +36,7 @@ export function createFolderRouter(
   );
   router.get('/:id/path', validateRequest({ params: folderIdParamsSchema }), controller.getPath);
   router.post('/', validateRequest({ body: createFolderSchema }), controller.create);
+  router.post('/move', validateRequest({ body: moveItemsSchema }), controller.move);
   router.patch(
     '/:id/rename',
     validateRequest({ params: folderIdParamsSchema, body: renameItemSchema }),

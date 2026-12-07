@@ -1,4 +1,4 @@
-import type { CreateFolderInput, RenameItemInput } from '@cloudvault/shared';
+import type { CreateFolderInput, MoveItemsInput, RenameItemInput } from '@cloudvault/shared';
 import type { NextFunction, Request, Response } from 'express';
 import { AppError } from '../../middleware/error-handler.js';
 import type { FolderService } from './folder.service.js';
@@ -64,6 +64,15 @@ export function createFolderController(folderService: FolderService) {
           req.params.id as string,
           req.body as RenameItemInput,
         );
+        res.status(200).json(result);
+      } catch (err) {
+        next(err);
+      }
+    },
+
+    async move(req: Request, res: Response, next: NextFunction): Promise<void> {
+      try {
+        const result = await folderService.moveItems(getUserId(req), req.body as MoveItemsInput);
         res.status(200).json(result);
       } catch (err) {
         next(err);
