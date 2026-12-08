@@ -58,7 +58,7 @@ export function detectMagicBytes(buffer: Buffer): MagicDetectionResult {
   // MP3: ID3 or FF FB
   if (
     (buffer[0] === 0x49 && buffer[1] === 0x44 && buffer[2] === 0x33) ||
-    (buffer[0] === 0xff && (buffer[1] & 0xe0) === 0xe0)
+    (buffer[0] === 0xff && ((buffer[1] ?? 0) & 0xe0) === 0xe0)
   ) {
     return { mimeType: 'audio/mpeg', isDangerousExecutable: false };
   }
