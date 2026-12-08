@@ -89,6 +89,7 @@ pnpm dev
 
 ## Documentation
 
+- [System Architecture](docs/ARCHITECTURE.md)
 - [Authentication Architecture](docs/auth.md)
 - [Contributing Guide](docs/CONTRIBUTING.md)
 
