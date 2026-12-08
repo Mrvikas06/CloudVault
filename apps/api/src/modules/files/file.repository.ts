@@ -25,6 +25,7 @@ export interface FileRepository {
   moveMany(ids: string[], ownerId: string, targetFolderId: string | null): Promise<void>;
   findStalePending(olderThan: Date): Promise<FileRecord[]>;
   listAllStorageKeys?(): Promise<string[]>;
+  listAllReady?(): Promise<FileRecord[]>;
 }
 
 export function toFileItem(record: FileRecord): FileItem {
@@ -174,5 +175,9 @@ export const drizzleFileRepository: FileRepository = {
       }
     }
     return keys;
+  },
+
+  async listAllReady() {
+    return db.select().from(files).where(eq(files.status, 'ready'));
   },
 };
