@@ -1,4 +1,8 @@
-import { type TrashActionInput, type TrashListResponse } from '@cloudvault/shared';
+import {
+  type TrashActionInput,
+  type TrashListResponse,
+  type TrashResourceType,
+} from '@cloudvault/shared';
 import { AppError } from '../../middleware/error-handler.js';
 import { type FolderRepository } from '../folders/folder.repository.js';
 import { type QuotaService } from '../quota/quota.service.js';
@@ -12,7 +16,27 @@ export interface TrashServiceDeps {
   quotaService: QuotaService;
 }
 
-export function createTrashService({ trashRepo, folderRepo }: TrashServiceDeps) {
+export function createTrashService({
+  trashRepo,
+  folderRepo,
+  storage,
+  quotaService,
+}: TrashServiceDeps) {
+  async function deleteFolderRecursively(folderId: string, userId: string): Promise<void> {
+    const childFolders = await trashRepo.listFoldersInParentAnyState(folderId, userId);
+    for (const child of childFolders) {
+      await deleteFolderRecursively(child.id, userId);
+    }
+
+    const childFiles = await trashRepo.listFilesInFolderAnyState(folderId, userId);
+    for (const file of childFiles) {
+      await storage.deleteObject(file.storageKey).catch(() => undefined);
+      await trashRepo.hardDeleteFile(file.id, userId);
+    }
+
+    await trashRepo.hardDeleteFolder(folderId, userId);
+  }
+
   return {
     async listTrash(userId: string): Promise<TrashListResponse> {
       const [files, folders] = await Promise.all([
@@ -65,6 +89,53 @@ export function createTrashService({ trashRepo, folderRepo }: TrashServiceDeps) 
           : null;
       await trashRepo.restoreFolder(input.id, userId, targetParent ? targetParent.id : null);
       return { restored: true };
+    },
+
+    async permanentDelete(
+      userId: string,
+      resourceType: TrashResourceType,
+      id: string,
+    ): Promise<{ deleted: true }> {
+      if (resourceType === 'file') {
+        const trashed = await trashRepo.findTrashedFile(id, userId);
+        if (!trashed) {
+          throw new AppError(404, 'FILE_NOT_FOUND', 'Trashed file not found');
+        }
+        await storage.deleteObject(trashed.storageKey).catch(() => undefined);
+        await trashRepo.hardDeleteFile(id, userId);
+        await quotaService.getUsage(userId);
+        return { deleted: true };
+      }
+
+      const trashed = await trashRepo.findTrashedFolder(id, userId);
+      if (!trashed) {
+        throw new AppError(404, 'FOLDER_NOT_FOUND', 'Trashed folder not found');
+      }
+      await deleteFolderRecursively(id, userId);
+      await quotaService.getUsage(userId);
+      return { deleted: true };
+    },
+
+    async emptyTrash(userId: string): Promise<{ deletedCount: number }> {
+      const [trashedFiles, trashedFolders] = await Promise.all([
+        trashRepo.listTrashedFiles(userId),
+        trashRepo.listTrashedFolders(userId),
+      ]);
+
+      let deletedCount = 0;
+      for (const file of trashedFiles) {
+        await storage.deleteObject(file.storageKey).catch(() => undefined);
+        await trashRepo.hardDeleteFile(file.id, userId);
+        deletedCount += 1;
+      }
+
+      for (const folder of trashedFolders) {
+        await deleteFolderRecursively(folder.id, userId);
+        deletedCount += 1;
+      }
+
+      await quotaService.getUsage(userId);
+      return { deletedCount };
     },
   };
 }
