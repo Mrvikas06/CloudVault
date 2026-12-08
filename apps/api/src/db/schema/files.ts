@@ -26,6 +26,7 @@ export const files = pgTable(
     storageKey: text('storage_key').notNull().unique(),
     mimeType: varchar('mime_type', { length: 150 }).notNull(),
     sizeBytes: bigint('size_bytes', { mode: 'number' }).notNull(),
+    thumbnailKey: text('thumbnail_key'),
     status: fileStatusEnum('status').notNull().default('pending'),
     isDeleted: boolean('is_deleted').notNull().default(false),
     deletedAt: timestamp('deleted_at', { withTimezone: true }),

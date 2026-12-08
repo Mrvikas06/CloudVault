@@ -282,6 +282,20 @@ export function createFileService({
       };
     },
 
+    async getPresignedThumbnail(userId: string, fileId: string): Promise<{ url: string | null }> {
+      const record = await fileRepo.findByIdForOwner(fileId, userId);
+      if (!record || record.status !== 'ready' || !record.thumbnailKey) {
+        return { url: null };
+      }
+
+      const url = await storage.getPresignedPreviewUrl({
+        key: record.thumbnailKey,
+        mimeType: 'image/webp',
+      });
+
+      return { url };
+    },
+
     async renameFile(userId: string, fileId: string, name: string): Promise<{ file: FileItem }> {
       const sanitized = sanitizeFileName(name);
       const updated = await fileRepo.rename(fileId, userId, sanitized);

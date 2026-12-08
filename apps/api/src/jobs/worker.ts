@@ -1,5 +1,6 @@
 import { type Job, Worker } from 'bullmq';
 import { createRedisConnection } from '../lib/redis.js';
+import { runThumbnailJob } from './processors/thumbnail.js';
 import { runUploadValidationJob } from './processors/upload-validation.js';
 import {
   closeAllQueues,
@@ -18,6 +19,8 @@ export async function processFileJob(job: Job<FileJobPayload>): Promise<void> {
       await runUploadValidationJob(job.data);
       return;
     case 'generate-thumbnail':
+      await runThumbnailJob(job.data);
+      return;
     case 'malware-scan':
       return;
     default:

@@ -19,6 +19,7 @@ export interface FileRepository {
   listReadyByOwnerInFolder(ownerId: string, folderId: string | null): Promise<FileRecord[]>;
   markReady(id: string, actualSizeBytes: number): Promise<FileRecord>;
   markFailed(id: string): Promise<void>;
+  updateThumbnailKey?(id: string, thumbnailKey: string): Promise<void>;
   rename(id: string, ownerId: string, name: string): Promise<FileRecord | null>;
   moveMany(ids: string[], ownerId: string, targetFolderId: string | null): Promise<void>;
   findStalePending(olderThan: Date): Promise<FileRecord[]>;
@@ -32,6 +33,7 @@ export function toFileItem(record: FileRecord): FileItem {
     name: record.name,
     mimeType: record.mimeType,
     sizeBytes: record.sizeBytes,
+    thumbnailKey: record.thumbnailKey ?? null,
     status: record.status,
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),
@@ -105,6 +107,10 @@ export const drizzleFileRepository: FileRepository = {
       throw new Error('Failed to mark file ready');
     }
     return row;
+  },
+
+  async updateThumbnailKey(id, thumbnailKey) {
+    await db.update(files).set({ thumbnailKey, updatedAt: new Date() }).where(eq(files.id, id));
   },
 
   async markFailed(id) {

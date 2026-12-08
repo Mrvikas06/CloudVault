@@ -9,6 +9,7 @@ export const fileItemSchema = z.object({
   name: z.string(),
   mimeType: z.string(),
   sizeBytes: z.number().nonnegative(),
+  thumbnailKey: z.string().nullable().optional(),
   status: fileStatusSchema,
   createdAt: z.string(),
   updatedAt: z.string(),

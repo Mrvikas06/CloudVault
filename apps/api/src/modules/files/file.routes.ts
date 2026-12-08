@@ -77,6 +77,11 @@ export function createFileRouter(
     validateRequest({ params: fileIdParamsSchema }),
     controller.presignPreview,
   );
+  router.get(
+    '/:id/thumbnail',
+    validateRequest({ params: fileIdParamsSchema }),
+    controller.presignThumbnail,
+  );
   router.patch(
     '/:id/rename',
     validateRequest({ params: fileIdParamsSchema, body: renameItemSchema }),
