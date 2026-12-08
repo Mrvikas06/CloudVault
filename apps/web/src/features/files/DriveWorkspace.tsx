@@ -1,4 +1,4 @@
-import { type FileItem } from '@cloudvault/shared';
+import { type FileItem, type SearchFileType } from '@cloudvault/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, Folder, FolderPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -20,6 +20,12 @@ import { MoveDialog } from '@/features/folders/MoveDialog';
 import { NewFolderDialog } from '@/features/folders/NewFolderDialog';
 import { RenameDialog, type RenameTarget } from '@/features/folders/RenameDialog';
 import { PreviewModal } from '@/features/preview/PreviewModal';
+import { searchItemsRequest } from '@/features/search/search.api';
+import {
+  type DatePreset,
+  resolveDateFromPreset,
+  SearchFiltersBar,
+} from '@/features/search/SearchFiltersBar';
 import { ManageLinksPage } from '@/features/shares/ManageLinksPage';
 import { ShareDialog, type ShareTarget } from '@/features/shares/ShareDialog';
 import { softDeleteRequest } from '@/features/trash/trash.api';
@@ -64,6 +70,11 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
   }, [currentFolderId, clearSelection]);
   const [renameTarget, setRenameTarget] = useState<RenameTarget | null>(null);
   const [dragOverFolderId, setDragOverFolderId] = useState<string | null>(null);
+  const [typeFilter, setTypeFilter] = useState<SearchFileType>('all');
+  const [datePreset, setDatePreset] = useState<DatePreset>('any');
+
+  const isSearchActive =
+    Boolean(searchQuery.trim()) || typeFilter !== 'all' || datePreset !== 'any';
 
   async function handleDropMove(item: DraggedItem, targetFolderId: string | null) {
     if (item.type === 'folder' && item.id === targetFolderId) return;
@@ -93,19 +104,28 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ['folders', 'contents', currentFolderId],
     queryFn: () => getFolderContentsRequest(currentFolderId),
-    enabled: section === 'drive' && isAuthenticated,
+    enabled: section === 'drive' && isAuthenticated && !isSearchActive,
   });
 
-  const allFolders = data?.folders ?? [];
-  const allFiles = data?.files ?? [];
-  const breadcrumbs = data?.breadcrumbs ?? [];
-  const query = searchQuery.trim().toLowerCase();
-  const filteredFolders = query
-    ? allFolders.filter((f) => f.name.toLowerCase().includes(query))
-    : allFolders;
-  const filteredFiles = query
-    ? allFiles.filter((f) => f.name.toLowerCase().includes(query))
-    : allFiles;
+  const searchQueryResult = useQuery({
+    queryKey: ['search', searchQuery, typeFilter, datePreset],
+    queryFn: () =>
+      searchItemsRequest({
+        q: searchQuery,
+        type: typeFilter,
+        from: resolveDateFromPreset(datePreset),
+      }),
+    enabled: section === 'drive' && isAuthenticated && isSearchActive,
+  });
+
+  const activeData = isSearchActive ? searchQueryResult.data : data;
+  const activeLoading = isSearchActive ? searchQueryResult.isLoading : isLoading;
+  const activeError = isSearchActive ? searchQueryResult.isError : isError;
+  const activeErrorObj = isSearchActive ? searchQueryResult.error : error;
+
+  const filteredFolders = activeData?.folders ?? [];
+  const filteredFiles = activeData?.files ?? [];
+  const breadcrumbs = isSearchActive ? [] : (data?.breadcrumbs ?? []);
 
   useEffect(() => {
     if (section !== 'drive') return;
@@ -220,19 +240,34 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
 
       <Dropzone onFilesSelected={(files) => enqueueFiles(files, currentFolderId)} />
 
-      {isLoading ? (
+      <SearchFiltersBar
+        typeFilter={typeFilter}
+        onTypeFilterChange={setTypeFilter}
+        datePreset={datePreset}
+        onDatePresetChange={setDatePreset}
+        onClear={() => {
+          setTypeFilter('all');
+          setDatePreset('any');
+        }}
+      />
+
+      {activeLoading ? (
         <div className="space-y-2">
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-10 w-full" />
         </div>
-      ) : isError ? (
+      ) : activeError ? (
         <div
           role="alert"
           className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
         >
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{error instanceof Error ? error.message : 'Failed to load folder contents'}</span>
+          <span>
+            {activeErrorObj instanceof Error
+              ? activeErrorObj.message
+              : 'Failed to load folder contents'}
+          </span>
         </div>
       ) : filteredFolders.length === 0 && filteredFiles.length === 0 ? (
         <EmptyWorkspace section={section} searchQuery={searchQuery} />
