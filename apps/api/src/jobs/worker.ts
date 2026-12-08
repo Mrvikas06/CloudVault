@@ -1,5 +1,6 @@
 import { type Job, Worker } from 'bullmq';
 import { createRedisConnection } from '../lib/redis.js';
+import { runUploadValidationJob } from './processors/upload-validation.js';
 import {
   closeAllQueues,
   FILE_JOBS_QUEUE,
@@ -14,6 +15,8 @@ let maintenanceWorker: Worker | null = null;
 export async function processFileJob(job: Job<FileJobPayload>): Promise<void> {
   switch (job.name) {
     case 'validate-upload':
+      await runUploadValidationJob(job.data);
+      return;
     case 'generate-thumbnail':
     case 'malware-scan':
       return;

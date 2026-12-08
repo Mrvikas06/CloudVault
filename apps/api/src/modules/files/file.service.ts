@@ -8,6 +8,7 @@ import {
   type PresignUploadInput,
 } from '@cloudvault/shared';
 import { AppError } from '../../middleware/error-handler.js';
+import { enqueueFileProcessingJobs } from '../../jobs/queues.js';
 import { type ActivityService } from '../activity/activity.service.js';
 import { type FolderRepository } from '../folders/folder.repository.js';
 import { type QuotaService } from '../quota/quota.service.js';
@@ -82,6 +83,14 @@ export function createFileService({
         metadata: { sizeBytes: objectMeta.size },
       })
       .catch(() => undefined);
+
+    await enqueueFileProcessingJobs({
+      fileId: updated.id,
+      ownerId: updated.ownerId,
+      storageKey: updated.storageKey,
+      mimeType: updated.mimeType,
+      fileName: updated.name,
+    }).catch(() => undefined);
 
     return { file: toFileItem(updated) };
   }

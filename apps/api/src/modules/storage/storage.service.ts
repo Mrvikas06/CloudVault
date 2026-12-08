@@ -52,6 +52,8 @@ export interface StorageService {
     expiresInSeconds?: number;
   }): Promise<string>;
   headObject(key: string): Promise<ObjectMetadata | null>;
+  getObjectBuffer?(key: string, maxBytes?: number): Promise<Buffer>;
+  putObjectBuffer?(params: { key: string; body: Buffer; contentType: string }): Promise<void>;
   deleteObject(key: string): Promise<void>;
   listObjects(prefix: string): Promise<ListedObject[]>;
   createMultipartUpload(params: {
@@ -132,6 +134,32 @@ export const s3StorageService: StorageService = {
       }
       throw err;
     }
+  },
+
+  async getObjectBuffer(key, maxBytes) {
+    const response = await s3Client.send(
+      new GetObjectCommand({
+        Bucket: config.s3.bucket,
+        Key: key,
+        Range: maxBytes ? `bytes=0-${maxBytes - 1}` : undefined,
+      }),
+    );
+    if (!response.Body) {
+      return Buffer.alloc(0);
+    }
+    const bytes = await response.Body.transformToByteArray();
+    return Buffer.from(bytes);
+  },
+
+  async putObjectBuffer({ key, body, contentType }) {
+    await s3Client.send(
+      new PutObjectCommand({
+        Bucket: config.s3.bucket,
+        Key: key,
+        Body: body,
+        ContentType: contentType,
+      }),
+    );
   },
 
   async deleteObject(key) {
