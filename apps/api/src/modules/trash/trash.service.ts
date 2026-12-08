@@ -1,9 +1,9 @@
-import { type TrashActionInput } from '@cloudvault/shared';
+import { type TrashActionInput, type TrashListResponse } from '@cloudvault/shared';
 import { AppError } from '../../middleware/error-handler.js';
 import { type FolderRepository } from '../folders/folder.repository.js';
 import { type QuotaService } from '../quota/quota.service.js';
 import { type StorageService } from '../storage/storage.service.js';
-import { type TrashRepository } from './trash.repository.js';
+import { toTrashedFile, toTrashedFolder, type TrashRepository } from './trash.repository.js';
 
 export interface TrashServiceDeps {
   trashRepo: TrashRepository;
@@ -14,6 +14,17 @@ export interface TrashServiceDeps {
 
 export function createTrashService({ trashRepo }: TrashServiceDeps) {
   return {
+    async listTrash(userId: string): Promise<TrashListResponse> {
+      const [files, folders] = await Promise.all([
+        trashRepo.listTrashedFiles(userId),
+        trashRepo.listTrashedFolders(userId),
+      ]);
+      return {
+        files: files.map(toTrashedFile),
+        folders: folders.map(toTrashedFolder),
+      };
+    },
+
     async softDelete(userId: string, input: TrashActionInput): Promise<{ deleted: true }> {
       if (input.resourceType === 'file') {
         const deleted = await trashRepo.softDeleteFile(input.id, userId);

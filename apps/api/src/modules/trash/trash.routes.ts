@@ -26,6 +26,7 @@ export function createTrashRouter(
   const controller = createTrashController(trashService);
 
   router.use(requireAuth);
+  router.get('/', controller.list);
   router.post('/delete', validateRequest({ body: trashActionSchema }), controller.softDelete);
 
   return router;

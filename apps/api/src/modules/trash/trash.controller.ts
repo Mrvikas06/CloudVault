@@ -12,6 +12,15 @@ function getUserId(req: Request): string {
 
 export function createTrashController(trashService: TrashService) {
   return {
+    async list(req: Request, res: Response, next: NextFunction): Promise<void> {
+      try {
+        const result = await trashService.listTrash(getUserId(req));
+        res.status(200).json(result);
+      } catch (err) {
+        next(err);
+      }
+    },
+
     async softDelete(req: Request, res: Response, next: NextFunction): Promise<void> {
       try {
         const result = await trashService.softDelete(getUserId(req), req.body as TrashActionInput);
