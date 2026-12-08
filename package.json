@@ -15,6 +15,7 @@
     "test": "turbo run test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "audit": "pnpm audit --audit-level=high",
     "prepare": "husky"
   },
   "lint-staged": {
@@ -45,5 +46,10 @@
     "printWidth": 100,
     "tabWidth": 2,
     "endOfLine": "lf"
+  },
+  "pnpm": {
+    "overrides": {
+      "tinypool": ">=2.1.2"
+    }
   }
 }
