@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import { config } from './config/index.js';
 import { AppError, errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { sanitizeInputs } from './middleware/sanitize.js';
+import { queueDashboardRouter as defaultQueueDashboardRouter } from './jobs/queue-dashboard.routes.js';
 import { activityRouter as defaultActivityRouter } from './modules/activity/activity.routes.js';
 import { authRouter as defaultAuthRouter } from './modules/auth/auth.routes.js';
 import { fileRouter as defaultFileRouter } from './modules/files/file.routes.js';
@@ -20,6 +21,7 @@ export interface AppDependencies {
   authRouter?: Router;
   fileRouter?: Router;
   folderRouter?: Router;
+  jobsRouter?: Router;
   quotaRouter?: Router;
   searchRouter?: Router;
   shareRouter?: Router;
@@ -82,6 +84,7 @@ export function createApp(deps: AppDependencies = {}): Express {
   app.use('/api/auth', deps.authRouter ?? defaultAuthRouter);
   app.use('/api/files', deps.fileRouter ?? defaultFileRouter);
   app.use('/api/folders', deps.folderRouter ?? defaultFolderRouter);
+  app.use('/api/jobs', deps.jobsRouter ?? defaultQueueDashboardRouter);
   app.use('/api/quota', deps.quotaRouter ?? defaultQuotaRouter);
   app.use('/api/search', deps.searchRouter ?? defaultSearchRouter);
   app.use('/api/shares', deps.shareRouter ?? defaultShareRouter);

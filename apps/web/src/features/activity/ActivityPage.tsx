@@ -13,6 +13,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { type LucideIcon } from 'lucide-react';
+import { QueueDashboard } from '@/features/jobs/QueueDashboard';
 import { getActivityFeedRequest } from './activity.api';
 
 interface ActionDisplay {
@@ -124,6 +125,8 @@ export function ActivityPage({ searchQuery = '' }: ActivityPageProps) {
           </p>
         </div>
       </div>
+
+      <QueueDashboard />
 
       {activityQuery.isLoading ? (
         <div className="space-y-2" aria-label="Loading activity">
