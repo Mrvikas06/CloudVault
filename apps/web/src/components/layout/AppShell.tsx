@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { DriveWorkspace } from '@/features/files/DriveWorkspace';
 import { CommandPalette } from '@/features/search/CommandPalette';
 import { NAV_ITEMS, type NavSection, Sidebar } from './Sidebar';
@@ -80,7 +81,9 @@ export function AppShell({ topBarActions }: AppShellProps) {
           tabIndex={-1}
           className="flex flex-1 flex-col overflow-y-auto p-4 focus:outline-none sm:p-6"
         >
-          <DriveWorkspace section={activeSection} searchQuery={searchQuery} viewMode={viewMode} />
+          <ErrorBoundary fallbackTitle="Workspace error">
+            <DriveWorkspace section={activeSection} searchQuery={searchQuery} viewMode={viewMode} />
+          </ErrorBoundary>
         </main>
       </div>
 

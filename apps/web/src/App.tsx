@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from '@/components/layout/AppShell';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { Button } from '@/components/ui/button';
+import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { logoutRequest } from '@/features/auth/auth.api';
 import { GuestRoute } from '@/features/auth/GuestRoute';
@@ -67,7 +68,9 @@ export function App() {
   return (
     <TooltipProvider delayDuration={300}>
       <BrowserRouter>
-        <AppRoutes />
+        <ErrorBoundary fallbackTitle="Application error">
+          <AppRoutes />
+        </ErrorBoundary>
       </BrowserRouter>
     </TooltipProvider>
   );
