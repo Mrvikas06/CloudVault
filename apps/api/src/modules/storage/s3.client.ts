@@ -6,6 +6,8 @@ function buildS3Client(endpoint: string): S3Client {
     endpoint,
     region: config.s3.region,
     forcePathStyle: config.s3.forcePathStyle,
+    requestChecksumCalculation: 'WHEN_REQUIRED',
+    responseChecksumValidation: 'WHEN_REQUIRED',
     credentials: {
       accessKeyId: config.s3.accessKey,
       secretAccessKey: config.s3.secretKey,
