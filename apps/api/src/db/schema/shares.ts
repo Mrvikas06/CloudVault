@@ -38,6 +38,7 @@ export const shares = pgTable(
   },
   (table) => [
     index('shares_owner_id_idx').on(table.ownerId),
+    index('shares_owner_created_idx').on(table.ownerId, table.createdAt),
     index('shares_file_id_idx').on(table.fileId),
     index('shares_folder_id_idx').on(table.folderId),
   ],

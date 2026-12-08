@@ -47,6 +47,13 @@ export const files = pgTable(
     index('files_status_idx').on(table.status),
     index('files_name_idx').on(table.name),
     index('files_owner_deleted_created_idx').on(table.ownerId, table.isDeleted, table.createdAt),
+    index('files_owner_folder_status_idx').on(
+      table.ownerId,
+      table.folderId,
+      table.status,
+      table.isDeleted,
+    ),
+    index('files_scan_status_idx').on(table.scanStatus, table.isQuarantined),
   ],
 );
 
