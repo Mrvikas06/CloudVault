@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { type LucideIcon } from 'lucide-react';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { ListSkeleton } from '@/components/ui/Skeleton';
+import { ListSkeleton } from '@/components/ui/skeleton';
 import { QueueDashboard } from '@/features/jobs/QueueDashboard';
 import { getActivityFeedRequest } from './activity.api';
 

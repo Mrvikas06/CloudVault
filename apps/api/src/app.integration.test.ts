@@ -5,9 +5,8 @@ import { createApp } from './app.js';
 import type { ActivityLogRecord } from './db/schema/activity.js';
 import type { FileRecord } from './db/schema/files.js';
 import type { FolderRecord } from './db/schema/folders.js';
-import type { RefreshTokenRecord } from './db/schema/refresh-tokens.js';
+import type { RefreshTokenRecord, UserRecord } from './db/schema/users.js';
 import type { ShareRecord } from './db/schema/shares.js';
-import type { UserRecord } from './db/schema/users.js';
 import type { ActivityRepository } from './modules/activity/activity.repository.js';
 import { createActivityRouter } from './modules/activity/activity.routes.js';
 import { createActivityService } from './modules/activity/activity.service.js';
@@ -80,6 +79,7 @@ function createIntegrationApp() {
         id: crypto.randomUUID(),
         userId: input.userId,
         tokenHash: input.tokenHash,
+        familyId: input.familyId,
         expiresAt: input.expiresAt,
         revokedAt: null,
         createdAt: new Date(),
@@ -95,10 +95,14 @@ function createIntegrationApp() {
         if (rec.id === id) rec.revokedAt = new Date();
       }
     },
-    async revokeAllForUser(userId) {
+    async revokeFamily(familyId) {
       for (const rec of refreshTokensMap.values()) {
-        if (rec.userId === userId) rec.revokedAt = new Date();
+        if (rec.familyId === familyId) rec.revokedAt = new Date();
       }
+    },
+    async revokeByTokenHash(tokenHash) {
+      const rec = refreshTokensMap.get(tokenHash);
+      if (rec) rec.revokedAt = new Date();
     },
   };
 
@@ -326,13 +330,15 @@ function createIntegrationApp() {
         fileId: input.fileId ?? null,
         folderId: input.folderId ?? null,
         tokenHash: input.tokenHash,
+        tokenPrefix: input.tokenPrefix,
         permission: 'viewer',
         passwordHash: input.passwordHash ?? null,
         expiresAt: input.expiresAt ?? null,
         revokedAt: null,
-        maxAccessCount: input.maxAccessCount ?? null,
+        maxAccesses: input.maxAccesses ?? null,
         accessCount: 0,
         createdAt: new Date(),
+        updatedAt: new Date(),
       };
       sharesMap.set(rec.id, rec);
       return rec;
@@ -355,7 +361,9 @@ function createIntegrationApp() {
     },
     async incrementAccessCount(id) {
       const rec = sharesMap.get(id);
-      if (rec) rec.accessCount += 1;
+      if (!rec) return 0;
+      rec.accessCount += 1;
+      return rec.accessCount;
     },
   };
 
