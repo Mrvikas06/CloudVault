@@ -236,6 +236,9 @@ export function createFileService({
       if (!record || record.status !== 'ready') {
         throw new AppError(404, 'FILE_NOT_FOUND', 'File not found');
       }
+      if (record.isQuarantined || record.scanStatus === 'infected') {
+        throw new AppError(403, 'FILE_QUARANTINED', 'File is quarantined due to detected malware');
+      }
 
       const url = await storage.getPresignedDownloadUrl({
         key: record.storageKey,
@@ -268,6 +271,9 @@ export function createFileService({
       if (!record || record.status !== 'ready') {
         throw new AppError(404, 'FILE_NOT_FOUND', 'File not found');
       }
+      if (record.isQuarantined || record.scanStatus === 'infected') {
+        throw new AppError(403, 'FILE_QUARANTINED', 'File is quarantined due to detected malware');
+      }
 
       const url = await storage.getPresignedPreviewUrl({
         key: record.storageKey,
@@ -285,6 +291,9 @@ export function createFileService({
     async getPresignedThumbnail(userId: string, fileId: string): Promise<{ url: string | null }> {
       const record = await fileRepo.findByIdForOwner(fileId, userId);
       if (!record || record.status !== 'ready' || !record.thumbnailKey) {
+        return { url: null };
+      }
+      if (record.isQuarantined || record.scanStatus === 'infected') {
         return { url: null };
       }
 

@@ -381,6 +381,9 @@ export function createShareService({
       if (!file || file.status !== 'ready') {
         throw new AppError(404, 'FILE_NOT_FOUND', 'Shared file is no longer available');
       }
+      if (file.isQuarantined || file.scanStatus === 'infected') {
+        throw new AppError(403, 'FILE_QUARANTINED', 'File is quarantined due to detected malware');
+      }
 
       if (share.resourceType === 'folder' && share.folderId) {
         const inScope = await isFolderInSubtree(
