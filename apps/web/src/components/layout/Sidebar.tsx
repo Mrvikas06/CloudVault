@@ -14,9 +14,8 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { FolderTree } from '@/features/folders/FolderTree';
-import { formatBytes } from '@/lib/format';
+import { UsageMeter } from '@/features/quota/UsageMeter';
 import { cn } from '@/lib/utils';
-import { useAuthStore } from '@/stores/auth.store';
 import { useDriveStore } from '@/stores/drive.store';
 
 export type NavSection = 'drive' | 'shared' | 'recent' | 'activity' | 'trash';
@@ -50,12 +49,6 @@ export function Sidebar({
   mobileOpen,
   onCloseMobile,
 }: SidebarProps) {
-  const user = useAuthStore((s) => s.user);
-  const usedBytes = user?.storageUsedBytes ?? 0;
-  const quotaBytes = user?.storageQuotaBytes ?? 5 * 1024 * 1024 * 1024;
-  const quotaPercent =
-    quotaBytes > 0 ? Math.min(100, Math.round((usedBytes / quotaBytes) * 100)) : 0;
-
   const renderNav = (isCollapsed: boolean) => (
     <div className="flex h-full flex-col bg-surface-subtle">
       {/* Brand header */}
@@ -189,36 +182,7 @@ export function Sidebar({
 
       {/* Storage quota meter */}
       <div className={cn('p-3', isCollapsed && 'flex justify-center px-2')}>
-        {isCollapsed ? (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <div className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-surface-elevated text-2xs font-medium text-muted-foreground">
-                {quotaPercent}%
-              </div>
-            </TooltipTrigger>
-            <TooltipContent side="right">
-              {formatBytes(usedBytes)} of {formatBytes(quotaBytes)} used
-            </TooltipContent>
-          </Tooltip>
-        ) : (
-          <div className="rounded-md border border-border bg-surface-elevated p-2.5">
-            <div className="mb-1.5 flex items-center justify-between text-xs">
-              <span className="font-medium text-foreground">Storage</span>
-              <span className="font-mono text-2xs tabular-nums text-muted-foreground">
-                {quotaPercent}%
-              </span>
-            </div>
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-full rounded-full bg-primary transition-all"
-                style={{ width: `${quotaPercent}%` }}
-              />
-            </div>
-            <p className="mt-1.5 text-2xs text-muted-foreground">
-              {formatBytes(usedBytes)} of {formatBytes(quotaBytes)} used
-            </p>
-          </div>
-        )}
+        <UsageMeter collapsed={isCollapsed} />
       </div>
     </div>
   );

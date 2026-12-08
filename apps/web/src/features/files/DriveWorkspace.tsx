@@ -80,6 +80,7 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
     setOnFileCompleted(() => {
       void queryClient.invalidateQueries({ queryKey: ['folders', 'contents'] });
       void queryClient.invalidateQueries({ queryKey: ['folders', 'tree'] });
+      void queryClient.invalidateQueries({ queryKey: ['quota'] });
       void getCurrentUserRequest()
         .then((res) => setUser(res.user))
         .catch(() => undefined);
