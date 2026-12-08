@@ -10,6 +10,10 @@ import {
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth } from '../../middleware/auth.js';
+import {
+  type AuthRateLimitOptions,
+  createUploadAbuseRateLimiter,
+} from '../../middleware/rate-limit.js';
 import { validateRequest } from '../../middleware/validate.js';
 import { drizzleActivityRepository } from '../activity/activity.repository.js';
 import { createActivityService } from '../activity/activity.service.js';
@@ -38,17 +42,25 @@ export function createFileRouter(
     }),
     activityService: createActivityService({ activityRepo: drizzleActivityRepository }),
   }),
+  rateLimitOptions?: AuthRateLimitOptions,
 ): Router {
   const router = Router();
   const controller = createFileController(fileService);
+  const uploadRateLimiter = createUploadAbuseRateLimiter(rateLimitOptions);
 
   router.use(requireAuth);
 
   router.get('/', controller.list);
-  router.post('/presign', validateRequest({ body: presignUploadSchema }), controller.presignUpload);
+  router.post(
+    '/presign',
+    uploadRateLimiter,
+    validateRequest({ body: presignUploadSchema }),
+    controller.presignUpload,
+  );
   router.post('/confirm', validateRequest({ body: confirmUploadSchema }), controller.confirmUpload);
   router.post(
     '/multipart/init',
+    uploadRateLimiter,
     validateRequest({ body: multipartInitSchema }),
     controller.initMultipart,
   );

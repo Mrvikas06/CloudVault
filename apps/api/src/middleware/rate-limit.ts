@@ -37,3 +37,20 @@ export function createPublicShareRateLimiter(
     },
   });
 }
+
+export function createUploadAbuseRateLimiter(
+  options: AuthRateLimitOptions = {},
+): RateLimitRequestHandler {
+  return rateLimit({
+    windowMs: options.windowMs ?? 15 * 60 * 1000,
+    limit: options.max ?? (config.isTest ? 1000 : 60),
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: {
+      error: {
+        code: 'UPLOAD_RATE_LIMIT_EXCEEDED',
+        message: 'Too many upload requests. Please slow down and try again shortly.',
+      },
+    },
+  });
+}
