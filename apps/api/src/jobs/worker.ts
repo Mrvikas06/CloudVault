@@ -1,5 +1,6 @@
 import { type Job, Worker } from 'bullmq';
 import { createRedisConnection } from '../lib/redis.js';
+import { moveToDeadLetterQueue } from './dlq.js';
 import { runMalwareScanJob } from './processors/malware-scan.js';
 import { runThumbnailJob } from './processors/thumbnail.js';
 import { runUploadValidationJob } from './processors/upload-validation.js';
@@ -52,6 +53,9 @@ export function startWorkers(): { fileWorker: Worker; maintenanceWorker: Worker 
         concurrency: 4,
       },
     );
+    fileWorker.on('failed', (job, err) => {
+      void moveToDeadLetterQueue(FILE_JOBS_QUEUE, job, err).catch(() => undefined);
+    });
   }
 
   if (!maintenanceWorker) {
@@ -65,6 +69,9 @@ export function startWorkers(): { fileWorker: Worker; maintenanceWorker: Worker 
         concurrency: 1,
       },
     );
+    maintenanceWorker.on('failed', (job, err) => {
+      void moveToDeadLetterQueue(MAINTENANCE_JOBS_QUEUE, job, err).catch(() => undefined);
+    });
   }
 
   return { fileWorker, maintenanceWorker };
