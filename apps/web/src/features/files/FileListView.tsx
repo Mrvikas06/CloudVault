@@ -30,8 +30,8 @@ export function FileListView({
   const selectOnlyFile = useSelectionStore((s) => s.selectOnlyFile);
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-surface-elevated">
-      <table className="w-full border-collapse text-left text-sm" aria-label="Files">
+    <div className="overflow-x-auto rounded-lg border border-border bg-surface-elevated">
+      <table className="w-full min-w-[420px] border-collapse text-left text-sm" aria-label="Files">
         <thead>
           <tr className="border-b border-border bg-surface-subtle text-xs font-medium text-muted-foreground">
             <th scope="col" className="w-10 px-3 py-2.5">
