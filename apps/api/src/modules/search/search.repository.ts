@@ -1,5 +1,5 @@
 import { type SearchFileType } from '@cloudvault/shared';
-import { and, desc, eq, ilike, inArray, not, or } from 'drizzle-orm';
+import { and, desc, eq, gte, ilike, inArray, lte, not, or } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import { type FileRecord, files } from '../../db/schema/files.js';
 import { type FolderRecord, folders } from '../../db/schema/folders.js';
@@ -65,7 +65,7 @@ export function matchesSearchType(mimeType: string, type: SearchFileType): boole
 }
 
 export const drizzleSearchRepository: SearchRepository = {
-  async searchFiles({ ownerId, q, type, limit }) {
+  async searchFiles({ ownerId, q, type, from, to, limit }) {
     const conditions = [
       eq(files.ownerId, ownerId),
       eq(files.isDeleted, false),
@@ -73,6 +73,12 @@ export const drizzleSearchRepository: SearchRepository = {
     ];
     if (q) {
       conditions.push(ilike(files.name, `%${q}%`));
+    }
+    if (from) {
+      conditions.push(gte(files.createdAt, from));
+    }
+    if (to) {
+      conditions.push(lte(files.createdAt, to));
     }
     if (type === 'image') {
       conditions.push(ilike(files.mimeType, 'image/%'));
@@ -103,10 +109,16 @@ export const drizzleSearchRepository: SearchRepository = {
       .limit(limit);
   },
 
-  async searchFolders({ ownerId, q, limit }) {
+  async searchFolders({ ownerId, q, from, to, limit }) {
     const conditions = [eq(folders.ownerId, ownerId), eq(folders.isDeleted, false)];
     if (q) {
       conditions.push(ilike(folders.name, `%${q}%`));
+    }
+    if (from) {
+      conditions.push(gte(folders.createdAt, from));
+    }
+    if (to) {
+      conditions.push(lte(folders.createdAt, to));
     }
     return db
       .select()
