@@ -38,6 +38,31 @@ export const DEFAULT_JOB_OPTIONS = {
   removeOnFail: { count: 200 },
 };
 
+export type FileJobName = 'validate-upload' | 'malware-scan' | 'generate-thumbnail';
+
+export function getJobOptions(jobName: FileJobName) {
+  switch (jobName) {
+    case 'malware-scan':
+      return {
+        ...DEFAULT_JOB_OPTIONS,
+        attempts: 4,
+        backoff: { type: 'exponential' as const, delay: 3000 },
+      };
+    case 'generate-thumbnail':
+      return {
+        ...DEFAULT_JOB_OPTIONS,
+        attempts: 3,
+        backoff: { type: 'exponential' as const, delay: 1500 },
+      };
+    case 'validate-upload':
+      return {
+        ...DEFAULT_JOB_OPTIONS,
+        attempts: 3,
+        backoff: { type: 'exponential' as const, delay: 1000 },
+      };
+  }
+}
+
 let fileJobsQueue: Queue | null = null;
 let maintenanceJobsQueue: Queue | null = null;
 let deadLetterQueue: Queue | null = null;
@@ -81,11 +106,11 @@ export async function enqueueFileProcessingJobs(payload: FileJobPayload): Promis
   }
 
   const queue = getFileJobsQueue();
-  await queue.add('validate-upload', payload);
-  await queue.add('malware-scan', payload);
+  await queue.add('validate-upload', payload, getJobOptions('validate-upload'));
+  await queue.add('malware-scan', payload, getJobOptions('malware-scan'));
 
   if (payload.mimeType.startsWith('image/')) {
-    await queue.add('generate-thumbnail', payload);
+    await queue.add('generate-thumbnail', payload, getJobOptions('generate-thumbnail'));
   }
 }
 
