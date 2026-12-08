@@ -26,14 +26,15 @@ const defaultActivityService = createActivityService({
 });
 
 async function resolveShareResourceName(
+  ownerId: string,
   resourceType: 'file' | 'folder',
   resourceId: string,
 ): Promise<string> {
   if (resourceType === 'file') {
-    const file = await drizzleFileRepository.findById(resourceId);
+    const file = await drizzleFileRepository.findByIdForOwner(resourceId, ownerId);
     return file?.name ?? 'Shared file';
   }
-  const folder = await drizzleFolderRepository.findById(resourceId);
+  const folder = await drizzleFolderRepository.findByIdForOwner(resourceId, ownerId);
   return folder?.name ?? 'Shared folder';
 }
 
@@ -45,7 +46,11 @@ export function createShareRouter(
     storage: s3StorageService,
     audit: {
       onShareCreated: async (event) => {
-        const resourceName = await resolveShareResourceName(event.resourceType, event.resourceId);
+        const resourceName = await resolveShareResourceName(
+          event.ownerId,
+          event.resourceType,
+          event.resourceId,
+        );
         await defaultActivityService.record({
           userId: event.ownerId,
           action: 'share',
@@ -56,7 +61,11 @@ export function createShareRouter(
         });
       },
       onShareRevoked: async (event) => {
-        const resourceName = await resolveShareResourceName(event.resourceType, event.resourceId);
+        const resourceName = await resolveShareResourceName(
+          event.ownerId,
+          event.resourceType,
+          event.resourceId,
+        );
         await defaultActivityService.record({
           userId: event.ownerId,
           action: 'revoke_share',
