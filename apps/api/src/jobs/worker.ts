@@ -1,0 +1,73 @@
+import { type Job, Worker } from 'bullmq';
+import { createRedisConnection } from '../lib/redis.js';
+import {
+  closeAllQueues,
+  FILE_JOBS_QUEUE,
+  type FileJobPayload,
+  MAINTENANCE_JOBS_QUEUE,
+  type MaintenanceJobPayload,
+} from './queues.js';
+
+let fileWorker: Worker | null = null;
+let maintenanceWorker: Worker | null = null;
+
+export async function processFileJob(job: Job<FileJobPayload>): Promise<void> {
+  switch (job.name) {
+    case 'validate-upload':
+    case 'generate-thumbnail':
+    case 'malware-scan':
+      return;
+    default:
+      throw new Error(`Unknown file job: ${job.name}`);
+  }
+}
+
+export async function processMaintenanceJob(job: Job<MaintenanceJobPayload>): Promise<void> {
+  switch (job.name) {
+    case 'orphan-cleanup':
+    case 'consistency-check':
+      return;
+    default:
+      throw new Error(`Unknown maintenance job: ${job.name}`);
+  }
+}
+
+export function startWorkers(): { fileWorker: Worker; maintenanceWorker: Worker } {
+  if (!fileWorker) {
+    fileWorker = new Worker<FileJobPayload>(
+      FILE_JOBS_QUEUE,
+      async (job) => {
+        await processFileJob(job);
+      },
+      {
+        connection: createRedisConnection(),
+        concurrency: 4,
+      },
+    );
+  }
+
+  if (!maintenanceWorker) {
+    maintenanceWorker = new Worker<MaintenanceJobPayload>(
+      MAINTENANCE_JOBS_QUEUE,
+      async (job) => {
+        await processMaintenanceJob(job);
+      },
+      {
+        connection: createRedisConnection(),
+        concurrency: 1,
+      },
+    );
+  }
+
+  return { fileWorker, maintenanceWorker };
+}
+
+export async function stopWorkers(): Promise<void> {
+  await Promise.all([
+    fileWorker?.close().catch(() => undefined),
+    maintenanceWorker?.close().catch(() => undefined),
+  ]);
+  fileWorker = null;
+  maintenanceWorker = null;
+  await closeAllQueues();
+}

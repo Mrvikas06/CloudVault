@@ -34,6 +34,10 @@ const envSchema = z.object({
     .default(15 * 60 * 1000),
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
   CORS_ORIGIN: z.string().min(1).default('http://localhost:5173'),
+  RUN_EMBEDDED_WORKER: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((v) => v !== 'false'),
 });
 
 export function loadEnv(raw: NodeJS.ProcessEnv = process.env) {

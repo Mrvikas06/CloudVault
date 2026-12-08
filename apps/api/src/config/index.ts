@@ -32,4 +32,7 @@ export const config = {
     windowMs: env.RATE_LIMIT_WINDOW_MS,
     max: env.RATE_LIMIT_MAX,
   },
+  worker: {
+    embedded: env.RUN_EMBEDDED_WORKER,
+  },
 } as const;
