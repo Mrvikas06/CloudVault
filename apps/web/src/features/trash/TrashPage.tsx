@@ -1,12 +1,19 @@
 import { type TrashResourceType } from '@cloudvault/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, Folder, RotateCcw, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { FileTypeIcon } from '@/features/files/FileTypeIcon';
 import { formatBytes } from '@/lib/format';
 import { useAuthStore } from '@/stores/auth.store';
-import { listTrashRequest, permanentDeleteRequest, restoreTrashRequest } from './trash.api';
+import { EmptyTrashDialog } from './EmptyTrashDialog';
+import {
+  emptyTrashRequest,
+  listTrashRequest,
+  permanentDeleteRequest,
+  restoreTrashRequest,
+} from './trash.api';
 
 interface TrashPageProps {
   searchQuery?: string;
@@ -15,6 +22,8 @@ interface TrashPageProps {
 export function TrashPage({ searchQuery = '' }: TrashPageProps) {
   const queryClient = useQueryClient();
   const isAuthenticated = useAuthStore((s) => Boolean(s.accessToken));
+  const [emptyDialogOpen, setEmptyDialogOpen] = useState(false);
+  const [isEmptying, setIsEmptying] = useState(false);
 
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ['trash'],
@@ -39,6 +48,17 @@ export function TrashPage({ searchQuery = '' }: TrashPageProps) {
   async function handlePermanentDelete(resourceType: TrashResourceType, id: string) {
     await permanentDeleteRequest(resourceType, id);
     await invalidateAfterTrashChange();
+  }
+
+  async function handleConfirmEmptyTrash() {
+    setIsEmptying(true);
+    try {
+      await emptyTrashRequest();
+      await invalidateAfterTrashChange();
+      setEmptyDialogOpen(false);
+    } finally {
+      setIsEmptying(false);
+    }
   }
 
   if (isLoading) {
@@ -86,8 +106,26 @@ export function TrashPage({ searchQuery = '' }: TrashPageProps) {
     );
   }
 
+  const totalCount = folders.length + files.length;
+
   return (
     <div className="space-y-4">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs text-muted-foreground">
+          {totalCount} {totalCount === 1 ? 'item' : 'items'} in trash
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => setEmptyDialogOpen(true)}
+          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+          <span>Empty trash</span>
+        </Button>
+      </div>
+
       <div className="overflow-hidden rounded-lg border border-border bg-surface-elevated">
         <table className="w-full border-collapse text-left text-sm">
           <thead>
@@ -187,6 +225,14 @@ export function TrashPage({ searchQuery = '' }: TrashPageProps) {
           </tbody>
         </table>
       </div>
+
+      <EmptyTrashDialog
+        open={emptyDialogOpen}
+        itemCount={totalCount}
+        isEmptying={isEmptying}
+        onConfirm={() => void handleConfirmEmptyTrash()}
+        onClose={() => setEmptyDialogOpen(false)}
+      />
     </div>
   );
 }
