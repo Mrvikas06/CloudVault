@@ -79,7 +79,8 @@ export const drizzleFileRepository: FileRepository = {
       .select()
       .from(files)
       .where(and(eq(files.ownerId, ownerId), eq(files.status, 'ready'), eq(files.isDeleted, false)))
-      .orderBy(desc(files.createdAt));
+      .orderBy(desc(files.createdAt))
+      .limit(500);
   },
 
   async listReadyByOwnerInFolder(ownerId, folderId) {
@@ -95,7 +96,8 @@ export const drizzleFileRepository: FileRepository = {
           eq(files.isDeleted, false),
         ),
       )
-      .orderBy(desc(files.createdAt));
+      .orderBy(desc(files.createdAt))
+      .limit(500);
   },
 
   async markReady(id, actualSizeBytes) {

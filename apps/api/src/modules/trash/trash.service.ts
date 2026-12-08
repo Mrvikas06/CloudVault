@@ -161,20 +161,19 @@ export function createTrashService({
         trashRepo.listTrashedFolders(userId),
       ]);
 
-      let deletedCount = 0;
-      for (const file of trashedFiles) {
-        await storage.deleteObject(file.storageKey).catch(() => undefined);
-        await trashRepo.hardDeleteFile(file.id, userId);
-        deletedCount += 1;
-      }
+      await Promise.all(
+        trashedFiles.map(async (file) => {
+          await storage.deleteObject(file.storageKey).catch(() => undefined);
+          await trashRepo.hardDeleteFile(file.id, userId);
+        }),
+      );
 
       for (const folder of trashedFolders) {
         await deleteFolderRecursively(folder.id, userId);
-        deletedCount += 1;
       }
 
       await quotaService.getUsage(userId);
-      return { deletedCount };
+      return { deletedCount: trashedFiles.length + trashedFolders.length };
     },
   };
 }
