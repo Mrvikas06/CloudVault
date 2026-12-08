@@ -4,7 +4,7 @@ import { formatBytes } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useSelectionStore } from '@/stores/selection.store';
 import { DownloadButton } from './DownloadButton';
-import { FileTypeIcon } from './FileTypeIcon';
+import { FileThumbnail } from './FileThumbnail';
 import { ItemContextMenu } from './ItemContextMenu';
 
 interface FileGridViewProps {
@@ -62,9 +62,7 @@ export function FileGridView({
               )}
             >
               <div className="flex items-start gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-surface-subtle">
-                  <FileTypeIcon mimeType={file.mimeType} fileName={file.name} />
-                </div>
+                <FileThumbnail file={file} />
                 <div className="min-w-0 flex-1">
                   <h3 className="truncate text-sm font-medium text-foreground" title={file.name}>
                     {file.name}

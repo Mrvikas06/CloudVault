@@ -79,6 +79,10 @@ export function presignPreviewRequest(
   );
 }
 
+export function getFileThumbnailRequest(fileId: string): Promise<{ url: string | null }> {
+  return apiFetch<{ url: string | null }>(`/files/${fileId}/thumbnail`);
+}
+
 export interface UploadProgressCallbacks {
   onProgress: (loadedBytes: number) => void;
   signal: AbortSignal;
