@@ -4,6 +4,7 @@ import express, { type Express, type Router } from 'express';
 import helmet from 'helmet';
 import { config } from './config/index.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
+import { activityRouter as defaultActivityRouter } from './modules/activity/activity.routes.js';
 import { authRouter as defaultAuthRouter } from './modules/auth/auth.routes.js';
 import { fileRouter as defaultFileRouter } from './modules/files/file.routes.js';
 import { folderRouter as defaultFolderRouter } from './modules/folders/folder.routes.js';
@@ -14,6 +15,7 @@ import { shareRouter as defaultShareRouter } from './modules/shares/share.routes
 import { trashRouter as defaultTrashRouter } from './modules/trash/trash.routes.js';
 
 export interface AppDependencies {
+  activityRouter?: Router;
   authRouter?: Router;
   fileRouter?: Router;
   folderRouter?: Router;
@@ -37,6 +39,7 @@ export function createApp(deps: AppDependencies = {}): Express {
   app.use(cookieParser());
 
   app.use('/api/health', healthRouter);
+  app.use('/api/activity', deps.activityRouter ?? defaultActivityRouter);
   app.use('/api/auth', deps.authRouter ?? defaultAuthRouter);
   app.use('/api/files', deps.fileRouter ?? defaultFileRouter);
   app.use('/api/folders', deps.folderRouter ?? defaultFolderRouter);
