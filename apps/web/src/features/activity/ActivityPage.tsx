@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { type LucideIcon } from 'lucide-react';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ListSkeleton } from '@/components/ui/Skeleton';
 import { QueueDashboard } from '@/features/jobs/QueueDashboard';
 import { getActivityFeedRequest } from './activity.api';
 
@@ -130,14 +131,7 @@ export function ActivityPage({ searchQuery = '' }: ActivityPageProps) {
       <QueueDashboard />
 
       {activityQuery.isLoading ? (
-        <div className="space-y-2" aria-label="Loading activity">
-          {[1, 2, 3].map((row) => (
-            <div
-              key={row}
-              className="h-14 animate-pulse rounded-xl border border-slate-200 bg-slate-100/70"
-            />
-          ))}
-        </div>
+        <ListSkeleton rows={3} label="Loading activity" />
       ) : activityQuery.isError ? (
         <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
           Failed to load activity feed. Please try again.
