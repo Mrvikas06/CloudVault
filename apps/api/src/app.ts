@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import { config } from './config/index.js';
 import { AppError, errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { sanitizeInputs } from './middleware/sanitize.js';
+import { docsRouter } from './docs/docs.routes.js';
 import { queueDashboardRouter as defaultQueueDashboardRouter } from './jobs/queue-dashboard.routes.js';
 import { activityRouter as defaultActivityRouter } from './modules/activity/activity.routes.js';
 import { authRouter as defaultAuthRouter } from './modules/auth/auth.routes.js';
@@ -80,6 +81,7 @@ export function createApp(deps: AppDependencies = {}): Express {
   app.use(sanitizeInputs);
 
   app.use('/api/health', healthRouter);
+  app.use('/api/docs', docsRouter);
   app.use('/api/activity', deps.activityRouter ?? defaultActivityRouter);
   app.use('/api/auth', deps.authRouter ?? defaultAuthRouter);
   app.use('/api/files', deps.fileRouter ?? defaultFileRouter);
