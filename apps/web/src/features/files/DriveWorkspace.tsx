@@ -22,6 +22,8 @@ import { RenameDialog, type RenameTarget } from '@/features/folders/RenameDialog
 import { PreviewModal } from '@/features/preview/PreviewModal';
 import { ManageLinksPage } from '@/features/shares/ManageLinksPage';
 import { ShareDialog, type ShareTarget } from '@/features/shares/ShareDialog';
+import { softDeleteRequest } from '@/features/trash/trash.api';
+import { TrashPage } from '@/features/trash/TrashPage';
 import { useAuthStore } from '@/stores/auth.store';
 import { useDriveStore } from '@/stores/drive.store';
 import { useSelectionStore } from '@/stores/selection.store';
@@ -180,8 +182,22 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
     setCurrentFolderId,
   ]);
 
+  async function handleSoftDelete(resourceType: 'file' | 'folder', id: string) {
+    await softDeleteRequest({ resourceType, id });
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['folders', 'contents'] }),
+      queryClient.invalidateQueries({ queryKey: ['folders', 'tree'] }),
+      queryClient.invalidateQueries({ queryKey: ['trash'] }),
+      queryClient.invalidateQueries({ queryKey: ['quota'] }),
+    ]);
+  }
+
   if (section === 'shared') {
     return <ManageLinksPage searchQuery={searchQuery} />;
+  }
+
+  if (section === 'trash') {
+    return <TrashPage searchQuery={searchQuery} />;
   }
 
   if (section !== 'drive') {
@@ -240,6 +256,7 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
                     onRename={() =>
                       setRenameTarget({ type: 'folder', id: folder.id, name: folder.name })
                     }
+                    onDelete={() => void handleSoftDelete('folder', folder.id)}
                   >
                     <button
                       type="button"
@@ -289,6 +306,7 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
                 onPreview={setPreviewFile}
                 onShare={(file) => setShareTarget({ type: 'file', id: file.id, name: file.name })}
                 onRename={(file) => setRenameTarget({ type: 'file', id: file.id, name: file.name })}
+                onDelete={(file) => void handleSoftDelete('file', file.id)}
               />
             ) : (
               <FileListView
@@ -296,6 +314,7 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
                 onPreview={setPreviewFile}
                 onShare={(file) => setShareTarget({ type: 'file', id: file.id, name: file.name })}
                 onRename={(file) => setRenameTarget({ type: 'file', id: file.id, name: file.name })}
+                onDelete={(file) => void handleSoftDelete('file', file.id)}
               />
             ))}
         </div>
