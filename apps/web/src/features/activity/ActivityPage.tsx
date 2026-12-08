@@ -13,6 +13,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { type LucideIcon } from 'lucide-react';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { QueueDashboard } from '@/features/jobs/QueueDashboard';
 import { getActivityFeedRequest } from './activity.api';
 
@@ -142,17 +143,15 @@ export function ActivityPage({ searchQuery = '' }: ActivityPageProps) {
           Failed to load activity feed. Please try again.
         </div>
       ) : activities.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-14 text-center">
-          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-slate-500">
-            <Activity className="h-5 w-5" />
-          </div>
-          <h2 className="text-sm font-medium text-slate-900">No activity yet</h2>
-          <p className="mt-1 max-w-sm text-xs text-slate-500">
-            {normalizedQuery
+        <EmptyState
+          icon={Activity}
+          title="No activity yet"
+          description={
+            normalizedQuery
               ? 'No activity events match your current filter.'
-              : 'Actions you take across your files and folders will appear here.'}
-          </p>
-        </div>
+              : 'Actions you take across your files and folders will appear here.'
+          }
+        />
       ) : (
         <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
           {activities.map((item) => {
