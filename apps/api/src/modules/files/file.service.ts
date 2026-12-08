@@ -9,6 +9,7 @@ import {
 } from '@cloudvault/shared';
 import { AppError } from '../../middleware/error-handler.js';
 import { type FolderRepository } from '../folders/folder.repository.js';
+import { type QuotaService } from '../quota/quota.service.js';
 import { buildSafeStorageKey, sanitizeFileName } from '../storage/storage-key.js';
 import { type StorageService } from '../storage/storage.service.js';
 import { type UserRepository } from '../users/user.repository.js';
@@ -20,9 +21,16 @@ export interface FileServiceDeps {
   userRepo: UserRepository;
   storage: StorageService;
   folderRepo?: FolderRepository;
+  quotaService?: QuotaService;
 }
 
-export function createFileService({ fileRepo, userRepo, storage, folderRepo }: FileServiceDeps) {
+export function createFileService({
+  fileRepo,
+  userRepo,
+  storage,
+  folderRepo,
+  quotaService,
+}: FileServiceDeps) {
   async function finalizePendingFile(userId: string, fileId: string): Promise<{ file: FileItem }> {
     const record = await fileRepo.findByIdForOwner(fileId, userId);
     if (!record) {
@@ -43,7 +51,11 @@ export function createFileService({ fileRepo, userRepo, storage, folderRepo }: F
     }
 
     try {
-      validateUploadSize(objectMeta.size, user.storageQuotaBytes, user.storageUsedBytes);
+      if (quotaService) {
+        await quotaService.assertQuotaAvailable(userId, objectMeta.size);
+      } else {
+        validateUploadSize(objectMeta.size, user.storageQuotaBytes, user.storageUsedBytes);
+      }
     } catch (err) {
       await storage.deleteObject(record.storageKey).catch(() => undefined);
       await fileRepo.markFailed(record.id);
@@ -51,7 +63,11 @@ export function createFileService({ fileRepo, userRepo, storage, folderRepo }: F
     }
 
     const updated = await fileRepo.markReady(record.id, objectMeta.size);
-    await userRepo.incrementStorageUsed(userId, objectMeta.size);
+    if (quotaService) {
+      await quotaService.getUsage(userId);
+    } else {
+      await userRepo.incrementStorageUsed(userId, objectMeta.size);
+    }
 
     return { file: toFileItem(updated) };
   }
@@ -71,7 +87,11 @@ export function createFileService({ fileRepo, userRepo, storage, folderRepo }: F
     }
 
     const mimeType = validateFileType(input.fileName, input.mimeType);
-    validateUploadSize(input.sizeBytes, user.storageQuotaBytes, user.storageUsedBytes);
+    if (quotaService) {
+      await quotaService.assertQuotaAvailable(userId, input.sizeBytes);
+    } else {
+      validateUploadSize(input.sizeBytes, user.storageQuotaBytes, user.storageUsedBytes);
+    }
 
     const safeDisplayName = sanitizeFileName(input.fileName);
     const storageKey = buildSafeStorageKey(userId, safeDisplayName);

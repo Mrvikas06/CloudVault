@@ -12,6 +12,8 @@ import { z } from 'zod';
 import { requireAuth } from '../../middleware/auth.js';
 import { validateRequest } from '../../middleware/validate.js';
 import { drizzleFolderRepository } from '../folders/folder.repository.js';
+import { drizzleQuotaRepository } from '../quota/quota.repository.js';
+import { createQuotaService } from '../quota/quota.service.js';
 import { s3StorageService } from '../storage/storage.service.js';
 import { drizzleUserRepository } from '../users/user.repository.js';
 import { createFileController } from './file.controller.js';
@@ -28,6 +30,10 @@ export function createFileRouter(
     userRepo: drizzleUserRepository,
     storage: s3StorageService,
     folderRepo: drizzleFolderRepository,
+    quotaService: createQuotaService({
+      quotaRepo: drizzleQuotaRepository,
+      userRepo: drizzleUserRepository,
+    }),
   }),
 ): Router {
   const router = Router();

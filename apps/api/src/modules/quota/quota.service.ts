@@ -1,5 +1,6 @@
 import { type StorageUsage } from '@cloudvault/shared';
 import { AppError } from '../../middleware/error-handler.js';
+import { validateUploadSize } from '../files/file-rules.js';
 import { type UserRepository } from '../users/user.repository.js';
 import { type QuotaRepository } from './quota.repository.js';
 
@@ -35,6 +36,12 @@ export function createQuotaService({ quotaRepo, userRepo }: QuotaServiceDeps) {
         trashedBytes: summary.trashedBytes,
         fileCount: summary.fileCount,
       };
+    },
+
+    async assertQuotaAvailable(userId: string, additionalBytes: number): Promise<StorageUsage> {
+      const usage = await this.getUsage(userId);
+      validateUploadSize(additionalBytes, usage.quotaBytes, usage.usedBytes);
+      return usage;
     },
   };
 }
