@@ -6,6 +6,7 @@ import { useSelectionStore } from '@/stores/selection.store';
 import { DownloadButton } from './DownloadButton';
 import { FileThumbnail } from './FileThumbnail';
 import { ItemContextMenu } from './ItemContextMenu';
+import { ScanStatusBadge } from './ScanStatusBadge';
 
 interface FileGridViewProps {
   files: FileItem[];
@@ -67,7 +68,13 @@ export function FileGridView({
                   <h3 className="truncate text-sm font-medium text-foreground" title={file.name}>
                     {file.name}
                   </h3>
-                  <p className="mt-0.5 truncate text-xs text-muted-foreground">{file.mimeType}</p>
+                  <div className="mt-0.5 flex items-center gap-1.5">
+                    <p className="truncate text-xs text-muted-foreground">{file.mimeType}</p>
+                    <ScanStatusBadge
+                      scanStatus={file.scanStatus}
+                      isQuarantined={file.isQuarantined}
+                    />
+                  </div>
                 </div>
                 <input
                   type="checkbox"

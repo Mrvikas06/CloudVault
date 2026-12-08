@@ -6,6 +6,7 @@ import { useSelectionStore } from '@/stores/selection.store';
 import { DownloadButton } from './DownloadButton';
 import { FileTypeIcon } from './FileTypeIcon';
 import { ItemContextMenu } from './ItemContextMenu';
+import { ScanStatusBadge } from './ScanStatusBadge';
 
 interface FileListViewProps {
   files: FileItem[];
@@ -92,6 +93,10 @@ export function FileListView({
                         className="shrink-0"
                       />
                       <span className="truncate font-medium text-foreground">{file.name}</span>
+                      <ScanStatusBadge
+                        scanStatus={file.scanStatus}
+                        isQuarantined={file.isQuarantined}
+                      />
                     </div>
                   </td>
                   <td className="hidden px-4 py-2.5 text-xs text-muted-foreground sm:table-cell">
