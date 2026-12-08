@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
     branches: [main]
 
@@ -42,3 +43,18 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+  deploy:
+    name: Deploy API (Render) & Web (Vercel)
+    needs: verify
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Trigger Render API deploy hook
+        if: secrets.RENDER_DEPLOY_HOOK_URL != ''
+        run: curl -fsSL -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
+
+      - name: Trigger Vercel Web deploy hook
+        if: secrets.VERCEL_DEPLOY_HOOK_URL != ''
+        run: curl -fsSL -X POST "${{ secrets.VERCEL_DEPLOY_HOOK_URL }}"
