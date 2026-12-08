@@ -1,6 +1,7 @@
 import { type FileJobPayload } from '../queues.js';
 import { type FileRepository, drizzleFileRepository } from '../../modules/files/file.repository.js';
 import { type StorageService, s3StorageService } from '../../modules/storage/storage.service.js';
+import { detectMagicBytes, isMagicMimeCompatible } from './magic-bytes.js';
 
 export interface UploadValidationDeps {
   fileRepo: FileRepository;
@@ -29,6 +30,19 @@ export async function runUploadValidationJob(
     await deps.fileRepo.markFailed(file.id);
     await deps.storage.deleteObject(payload.storageKey).catch(() => undefined);
     return { valid: false, reason: 'SIZE_MISMATCH' };
+  }
+
+  if (deps.storage.getObjectBuffer) {
+    const headerBytes = await deps.storage.getObjectBuffer(payload.storageKey, 64);
+    const detected = detectMagicBytes(headerBytes);
+    if (
+      detected.isDangerousExecutable ||
+      !isMagicMimeCompatible(file.mimeType, detected.mimeType)
+    ) {
+      await deps.fileRepo.markFailed(file.id);
+      await deps.storage.deleteObject(payload.storageKey).catch(() => undefined);
+      return { valid: false, reason: 'MAGIC_BYTE_MISMATCH' };
+    }
   }
 
   return { valid: true };
