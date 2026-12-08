@@ -26,6 +26,7 @@ import {
   resolveDateFromPreset,
   SearchFiltersBar,
 } from '@/features/search/SearchFiltersBar';
+import { ActivityPage } from '@/features/activity/ActivityPage';
 import { ManageLinksPage } from '@/features/shares/ManageLinksPage';
 import { ShareDialog, type ShareTarget } from '@/features/shares/ShareDialog';
 import { softDeleteRequest } from '@/features/trash/trash.api';
@@ -218,6 +219,10 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
 
   if (section === 'trash') {
     return <TrashPage searchQuery={searchQuery} />;
+  }
+
+  if (section === 'activity') {
+    return <ActivityPage searchQuery={searchQuery} />;
   }
 
   if (section !== 'drive') {
