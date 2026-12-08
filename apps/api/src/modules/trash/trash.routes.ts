@@ -28,6 +28,7 @@ export function createTrashRouter(
   router.use(requireAuth);
   router.get('/', controller.list);
   router.post('/delete', validateRequest({ body: trashActionSchema }), controller.softDelete);
+  router.post('/restore', validateRequest({ body: trashActionSchema }), controller.restore);
 
   return router;
 }

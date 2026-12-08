@@ -12,7 +12,7 @@ export interface TrashServiceDeps {
   quotaService: QuotaService;
 }
 
-export function createTrashService({ trashRepo }: TrashServiceDeps) {
+export function createTrashService({ trashRepo, folderRepo }: TrashServiceDeps) {
   return {
     async listTrash(userId: string): Promise<TrashListResponse> {
       const [files, folders] = await Promise.all([
@@ -39,6 +39,32 @@ export function createTrashService({ trashRepo }: TrashServiceDeps) {
         throw new AppError(404, 'FOLDER_NOT_FOUND', 'Folder not found');
       }
       return { deleted: true };
+    },
+
+    async restore(userId: string, input: TrashActionInput): Promise<{ restored: true }> {
+      if (input.resourceType === 'file') {
+        const trashed = await trashRepo.findTrashedFile(input.id, userId);
+        if (!trashed) {
+          throw new AppError(404, 'FILE_NOT_FOUND', 'Trashed file not found');
+        }
+        const targetFolder =
+          trashed.folderId !== null
+            ? await folderRepo.findByIdForOwner(trashed.folderId, userId)
+            : null;
+        await trashRepo.restoreFile(input.id, userId, targetFolder ? targetFolder.id : null);
+        return { restored: true };
+      }
+
+      const trashed = await trashRepo.findTrashedFolder(input.id, userId);
+      if (!trashed) {
+        throw new AppError(404, 'FOLDER_NOT_FOUND', 'Trashed folder not found');
+      }
+      const targetParent =
+        trashed.parentId !== null
+          ? await folderRepo.findByIdForOwner(trashed.parentId, userId)
+          : null;
+      await trashRepo.restoreFolder(input.id, userId, targetParent ? targetParent.id : null);
+      return { restored: true };
     },
   };
 }

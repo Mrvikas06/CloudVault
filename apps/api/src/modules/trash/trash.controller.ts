@@ -29,5 +29,14 @@ export function createTrashController(trashService: TrashService) {
         next(err);
       }
     },
+
+    async restore(req: Request, res: Response, next: NextFunction): Promise<void> {
+      try {
+        const result = await trashService.restore(getUserId(req), req.body as TrashActionInput);
+        res.status(200).json(result);
+      } catch (err) {
+        next(err);
+      }
+    },
   };
 }
