@@ -4,6 +4,7 @@ import express, { type Express, type Router } from 'express';
 import helmet from 'helmet';
 import { config } from './config/index.js';
 import { AppError, errorHandler, notFoundHandler } from './middleware/error-handler.js';
+import { sanitizeInputs } from './middleware/sanitize.js';
 import { activityRouter as defaultActivityRouter } from './modules/activity/activity.routes.js';
 import { authRouter as defaultAuthRouter } from './modules/auth/auth.routes.js';
 import { fileRouter as defaultFileRouter } from './modules/files/file.routes.js';
@@ -74,6 +75,7 @@ export function createApp(deps: AppDependencies = {}): Express {
   );
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
+  app.use(sanitizeInputs);
 
   app.use('/api/health', healthRouter);
   app.use('/api/activity', deps.activityRouter ?? defaultActivityRouter);
