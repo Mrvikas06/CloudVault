@@ -36,6 +36,13 @@
       "when": 1796725012107,
       "tag": "0004_colorful_edwin_jarvis",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796725307824,
+      "tag": "0005_silly_sugar_man",
+      "breakpoints": true
     }
   ]
 }
