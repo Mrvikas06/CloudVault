@@ -90,6 +90,8 @@ services:
       S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-cloudvault_minio}
       JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret-change-in-production-min-32-chars}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
+      CLAMAV_HOST: clamav
+      CLAMAV_PORT: 3310
     ports:
       - '4000:4000'
     healthcheck:
@@ -118,7 +120,23 @@ services:
     ports:
       - '5173:80'
 
+  clamav:
+    image: clamav/clamav:stable
+    container_name: cloudvault-clamav
+    restart: unless-stopped
+    ports:
+      - '3310:3310'
+    volumes:
+      - clamavdata:/var/lib/clamav
+    healthcheck:
+      test: ['CMD', '/usr/local/bin/clamdcheck.sh']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+
 volumes:
   pgdata:
   valkeydata:
   miniodata:
+  clamavdata:

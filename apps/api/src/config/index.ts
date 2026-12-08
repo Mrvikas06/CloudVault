@@ -35,4 +35,8 @@ export const config = {
   worker: {
     embedded: env.RUN_EMBEDDED_WORKER,
   },
+  clamav: {
+    host: env.CLAMAV_HOST,
+    port: env.CLAMAV_PORT,
+  },
 } as const;

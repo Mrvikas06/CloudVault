@@ -38,6 +38,8 @@ const envSchema = z.object({
     .enum(['true', 'false'])
     .optional()
     .transform((v) => v !== 'false'),
+  CLAMAV_HOST: z.string().min(1).default('localhost'),
+  CLAMAV_PORT: z.coerce.number().int().positive().default(3310),
 });
 
 export function loadEnv(raw: NodeJS.ProcessEnv = process.env) {
