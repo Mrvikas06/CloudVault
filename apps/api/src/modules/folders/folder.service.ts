@@ -7,15 +7,17 @@ import {
   type RenameItemInput,
 } from '@cloudvault/shared';
 import { AppError } from '../../middleware/error-handler.js';
+import { type ActivityService } from '../activity/activity.service.js';
 import { type FileRepository, toFileItem } from '../files/file.repository.js';
 import { type FolderRepository, toFolderItem } from './folder.repository.js';
 
 export interface FolderServiceDeps {
   folderRepo: FolderRepository;
   fileRepo: FileRepository;
+  activityService?: ActivityService;
 }
 
-export function createFolderService({ folderRepo, fileRepo }: FolderServiceDeps) {
+export function createFolderService({ folderRepo, fileRepo, activityService }: FolderServiceDeps) {
   async function getBreadcrumbs(
     userId: string,
     folderId: string | null,
@@ -103,6 +105,16 @@ export function createFolderService({ folderRepo, fileRepo }: FolderServiceDeps)
         name: input.name,
       });
 
+      await activityService
+        ?.record({
+          userId,
+          action: 'folder_create',
+          resourceType: 'folder',
+          resourceId: created.id,
+          resourceName: created.name,
+        })
+        .catch(() => undefined);
+
       return { folder: toFolderItem(created) };
     },
 
@@ -135,6 +147,16 @@ export function createFolderService({ folderRepo, fileRepo }: FolderServiceDeps)
       if (!updated) {
         throw new AppError(404, 'FOLDER_NOT_FOUND', 'Folder not found');
       }
+
+      await activityService
+        ?.record({
+          userId,
+          action: 'rename',
+          resourceType: 'folder',
+          resourceId: updated.id,
+          resourceName: updated.name,
+        })
+        .catch(() => undefined);
 
       return { folder: toFolderItem(updated) };
     },

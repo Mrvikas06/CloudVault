@@ -11,6 +11,8 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth } from '../../middleware/auth.js';
 import { validateRequest } from '../../middleware/validate.js';
+import { drizzleActivityRepository } from '../activity/activity.repository.js';
+import { createActivityService } from '../activity/activity.service.js';
 import { drizzleFolderRepository } from '../folders/folder.repository.js';
 import { drizzleQuotaRepository } from '../quota/quota.repository.js';
 import { createQuotaService } from '../quota/quota.service.js';
@@ -34,6 +36,7 @@ export function createFileRouter(
       quotaRepo: drizzleQuotaRepository,
       userRepo: drizzleUserRepository,
     }),
+    activityService: createActivityService({ activityRepo: drizzleActivityRepository }),
   }),
 ): Router {
   const router = Router();

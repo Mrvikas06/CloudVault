@@ -4,6 +4,7 @@ import {
   type TrashResourceType,
 } from '@cloudvault/shared';
 import { AppError } from '../../middleware/error-handler.js';
+import { type ActivityService } from '../activity/activity.service.js';
 import { type FolderRepository } from '../folders/folder.repository.js';
 import { type QuotaService } from '../quota/quota.service.js';
 import { type StorageService } from '../storage/storage.service.js';
@@ -14,6 +15,7 @@ export interface TrashServiceDeps {
   folderRepo: FolderRepository;
   storage: StorageService;
   quotaService: QuotaService;
+  activityService?: ActivityService;
 }
 
 export function createTrashService({
@@ -21,6 +23,7 @@ export function createTrashService({
   folderRepo,
   storage,
   quotaService,
+  activityService,
 }: TrashServiceDeps) {
   async function deleteFolderRecursively(folderId: string, userId: string): Promise<void> {
     const childFolders = await trashRepo.listFoldersInParentAnyState(folderId, userId);
@@ -55,6 +58,15 @@ export function createTrashService({
         if (!deleted) {
           throw new AppError(404, 'FILE_NOT_FOUND', 'File not found');
         }
+        await activityService
+          ?.record({
+            userId,
+            action: 'delete',
+            resourceType: 'file',
+            resourceId: deleted.id,
+            resourceName: deleted.name,
+          })
+          .catch(() => undefined);
         return { deleted: true };
       }
 
@@ -62,6 +74,15 @@ export function createTrashService({
       if (!deleted) {
         throw new AppError(404, 'FOLDER_NOT_FOUND', 'Folder not found');
       }
+      await activityService
+        ?.record({
+          userId,
+          action: 'delete',
+          resourceType: 'folder',
+          resourceId: deleted.id,
+          resourceName: deleted.name,
+        })
+        .catch(() => undefined);
       return { deleted: true };
     },
 
@@ -76,6 +97,15 @@ export function createTrashService({
             ? await folderRepo.findByIdForOwner(trashed.folderId, userId)
             : null;
         await trashRepo.restoreFile(input.id, userId, targetFolder ? targetFolder.id : null);
+        await activityService
+          ?.record({
+            userId,
+            action: 'restore',
+            resourceType: 'file',
+            resourceId: trashed.id,
+            resourceName: trashed.name,
+          })
+          .catch(() => undefined);
         return { restored: true };
       }
 
@@ -88,6 +118,15 @@ export function createTrashService({
           ? await folderRepo.findByIdForOwner(trashed.parentId, userId)
           : null;
       await trashRepo.restoreFolder(input.id, userId, targetParent ? targetParent.id : null);
+      await activityService
+        ?.record({
+          userId,
+          action: 'restore',
+          resourceType: 'folder',
+          resourceId: trashed.id,
+          resourceName: trashed.name,
+        })
+        .catch(() => undefined);
       return { restored: true };
     },
 

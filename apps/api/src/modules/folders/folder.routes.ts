@@ -3,6 +3,8 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth } from '../../middleware/auth.js';
 import { validateRequest } from '../../middleware/validate.js';
+import { drizzleActivityRepository } from '../activity/activity.repository.js';
+import { createActivityService } from '../activity/activity.service.js';
 import { drizzleFileRepository } from '../files/file.repository.js';
 import { createFolderController } from './folder.controller.js';
 import { drizzleFolderRepository } from './folder.repository.js';
@@ -20,6 +22,7 @@ export function createFolderRouter(
   folderService = createFolderService({
     folderRepo: drizzleFolderRepository,
     fileRepo: drizzleFileRepository,
+    activityService: createActivityService({ activityRepo: drizzleActivityRepository }),
   }),
 ): Router {
   const router = Router();

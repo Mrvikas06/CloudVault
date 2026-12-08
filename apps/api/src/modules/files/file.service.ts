@@ -8,6 +8,7 @@ import {
   type PresignUploadInput,
 } from '@cloudvault/shared';
 import { AppError } from '../../middleware/error-handler.js';
+import { type ActivityService } from '../activity/activity.service.js';
 import { type FolderRepository } from '../folders/folder.repository.js';
 import { type QuotaService } from '../quota/quota.service.js';
 import { buildSafeStorageKey, sanitizeFileName } from '../storage/storage-key.js';
@@ -22,6 +23,7 @@ export interface FileServiceDeps {
   storage: StorageService;
   folderRepo?: FolderRepository;
   quotaService?: QuotaService;
+  activityService?: ActivityService;
 }
 
 export function createFileService({
@@ -30,6 +32,7 @@ export function createFileService({
   storage,
   folderRepo,
   quotaService,
+  activityService,
 }: FileServiceDeps) {
   async function finalizePendingFile(userId: string, fileId: string): Promise<{ file: FileItem }> {
     const record = await fileRepo.findByIdForOwner(fileId, userId);
@@ -68,6 +71,17 @@ export function createFileService({
     } else {
       await userRepo.incrementStorageUsed(userId, objectMeta.size);
     }
+
+    await activityService
+      ?.record({
+        userId,
+        action: 'upload',
+        resourceType: 'file',
+        resourceId: updated.id,
+        resourceName: updated.name,
+        metadata: { sizeBytes: objectMeta.size },
+      })
+      .catch(() => undefined);
 
     return { file: toFileItem(updated) };
   }
@@ -219,6 +233,16 @@ export function createFileService({
         fileName: record.name,
       });
 
+      await activityService
+        ?.record({
+          userId,
+          action: 'download',
+          resourceType: 'file',
+          resourceId: record.id,
+          resourceName: record.name,
+        })
+        .catch(() => undefined);
+
       return {
         url,
         fileName: record.name,
@@ -255,6 +279,15 @@ export function createFileService({
       if (!updated) {
         throw new AppError(404, 'FILE_NOT_FOUND', 'File not found');
       }
+      await activityService
+        ?.record({
+          userId,
+          action: 'rename',
+          resourceType: 'file',
+          resourceId: updated.id,
+          resourceName: updated.name,
+        })
+        .catch(() => undefined);
       return { file: toFileItem(updated) };
     },
   };

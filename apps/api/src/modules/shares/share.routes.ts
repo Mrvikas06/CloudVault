@@ -8,6 +8,8 @@ import {
   createPublicShareRateLimiter,
 } from '../../middleware/rate-limit.js';
 import { validateRequest } from '../../middleware/validate.js';
+import { drizzleActivityRepository } from '../activity/activity.repository.js';
+import { createActivityService } from '../activity/activity.service.js';
 import { drizzleFileRepository } from '../files/file.repository.js';
 import { drizzleFolderRepository } from '../folders/folder.repository.js';
 import { s3StorageService } from '../storage/storage.service.js';
@@ -19,12 +21,52 @@ const shareIdParamsSchema = z.object({
   id: z.string().uuid(),
 });
 
+const defaultActivityService = createActivityService({
+  activityRepo: drizzleActivityRepository,
+});
+
+async function resolveShareResourceName(
+  resourceType: 'file' | 'folder',
+  resourceId: string,
+): Promise<string> {
+  if (resourceType === 'file') {
+    const file = await drizzleFileRepository.findById(resourceId);
+    return file?.name ?? 'Shared file';
+  }
+  const folder = await drizzleFolderRepository.findById(resourceId);
+  return folder?.name ?? 'Shared folder';
+}
+
 export function createShareRouter(
   shareService = createShareService({
     shareRepo: drizzleShareRepository,
     fileRepo: drizzleFileRepository,
     folderRepo: drizzleFolderRepository,
     storage: s3StorageService,
+    audit: {
+      onShareCreated: async (event) => {
+        const resourceName = await resolveShareResourceName(event.resourceType, event.resourceId);
+        await defaultActivityService.record({
+          userId: event.ownerId,
+          action: 'share',
+          resourceType: event.resourceType,
+          resourceId: event.resourceId,
+          resourceName,
+          metadata: { shareId: event.shareId },
+        });
+      },
+      onShareRevoked: async (event) => {
+        const resourceName = await resolveShareResourceName(event.resourceType, event.resourceId);
+        await defaultActivityService.record({
+          userId: event.ownerId,
+          action: 'revoke_share',
+          resourceType: event.resourceType,
+          resourceId: event.resourceId,
+          resourceName,
+          metadata: { shareId: event.shareId },
+        });
+      },
+    },
   }),
   rateLimitOptions?: AuthRateLimitOptions,
 ): Router {
