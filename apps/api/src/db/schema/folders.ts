@@ -28,6 +28,7 @@ export const folders = pgTable(
   (table) => [
     index('folders_owner_id_idx').on(table.ownerId),
     index('folders_parent_id_idx').on(table.parentId),
+    index('folders_name_idx').on(table.name),
   ],
 );
 

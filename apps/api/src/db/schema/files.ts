@@ -36,6 +36,8 @@ export const files = pgTable(
     index('files_owner_id_idx').on(table.ownerId),
     index('files_folder_id_idx').on(table.folderId),
     index('files_status_idx').on(table.status),
+    index('files_name_idx').on(table.name),
+    index('files_owner_deleted_created_idx').on(table.ownerId, table.isDeleted, table.createdAt),
   ],
 );
 
