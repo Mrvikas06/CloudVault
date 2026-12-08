@@ -24,6 +24,7 @@ export interface FileRepository {
   rename(id: string, ownerId: string, name: string): Promise<FileRecord | null>;
   moveMany(ids: string[], ownerId: string, targetFolderId: string | null): Promise<void>;
   findStalePending(olderThan: Date): Promise<FileRecord[]>;
+  listAllStorageKeys?(): Promise<string[]>;
 }
 
 export function toFileItem(record: FileRecord): FileItem {
@@ -159,5 +160,19 @@ export const drizzleFileRepository: FileRepository = {
       .select()
       .from(files)
       .where(and(eq(files.status, 'pending'), lt(files.createdAt, olderThan)));
+  },
+
+  async listAllStorageKeys() {
+    const rows = await db
+      .select({ storageKey: files.storageKey, thumbnailKey: files.thumbnailKey })
+      .from(files);
+    const keys: string[] = [];
+    for (const row of rows) {
+      keys.push(row.storageKey);
+      if (row.thumbnailKey) {
+        keys.push(row.thumbnailKey);
+      }
+    }
+    return keys;
   },
 };

@@ -2,6 +2,7 @@ import { type Job, Worker } from 'bullmq';
 import { createRedisConnection } from '../lib/redis.js';
 import { moveToDeadLetterQueue } from './dlq.js';
 import { runMalwareScanJob } from './processors/malware-scan.js';
+import { runOrphanCleanupJob } from './processors/orphan-cleanup.js';
 import { runThumbnailJob } from './processors/thumbnail.js';
 import { runUploadValidationJob } from './processors/upload-validation.js';
 import {
@@ -34,6 +35,8 @@ export async function processFileJob(job: Job<FileJobPayload>): Promise<void> {
 export async function processMaintenanceJob(job: Job<MaintenanceJobPayload>): Promise<void> {
   switch (job.name) {
     case 'orphan-cleanup':
+      await runOrphanCleanupJob();
+      return;
     case 'consistency-check':
       return;
     default:
