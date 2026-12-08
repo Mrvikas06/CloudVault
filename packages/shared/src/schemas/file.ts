@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const fileStatusSchema = z.enum(['pending', 'ready', 'failed']);
+export const fileScanStatusSchema = z.enum(['pending', 'clean', 'infected', 'error']);
 
 export const fileItemSchema = z.object({
   id: z.string().uuid(),
@@ -11,6 +12,8 @@ export const fileItemSchema = z.object({
   sizeBytes: z.number().nonnegative(),
   thumbnailKey: z.string().nullable().optional(),
   status: fileStatusSchema,
+  scanStatus: fileScanStatusSchema.optional(),
+  isQuarantined: z.boolean().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -53,6 +56,7 @@ export const multipartAbortSchema = z.object({
 });
 
 export type FileStatus = z.infer<typeof fileStatusSchema>;
+export type FileScanStatus = z.infer<typeof fileScanStatusSchema>;
 export type FileItem = z.infer<typeof fileItemSchema>;
 export type PresignUploadInput = z.infer<typeof presignUploadSchema>;
 export type ConfirmUploadInput = z.infer<typeof confirmUploadSchema>;

@@ -13,6 +13,12 @@ import { folders } from './folders.js';
 import { users } from './users.js';
 
 export const fileStatusEnum = pgEnum('file_status', ['pending', 'ready', 'failed']);
+export const fileScanStatusEnum = pgEnum('file_scan_status', [
+  'pending',
+  'clean',
+  'infected',
+  'error',
+]);
 
 export const files = pgTable(
   'files',
@@ -28,6 +34,8 @@ export const files = pgTable(
     sizeBytes: bigint('size_bytes', { mode: 'number' }).notNull(),
     thumbnailKey: text('thumbnail_key'),
     status: fileStatusEnum('status').notNull().default('pending'),
+    scanStatus: fileScanStatusEnum('scan_status').notNull().default('pending'),
+    isQuarantined: boolean('is_quarantined').notNull().default(false),
     isDeleted: boolean('is_deleted').notNull().default(false),
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

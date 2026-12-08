@@ -1,4 +1,4 @@
-import { type FileItem } from '@cloudvault/shared';
+import { type FileItem, type FileScanStatus } from '@cloudvault/shared';
 import { and, desc, eq, inArray, isNull, lt } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import { type FileRecord, files } from '../../db/schema/files.js';
@@ -20,6 +20,7 @@ export interface FileRepository {
   markReady(id: string, actualSizeBytes: number): Promise<FileRecord>;
   markFailed(id: string): Promise<void>;
   updateThumbnailKey?(id: string, thumbnailKey: string): Promise<void>;
+  updateScanStatus?(id: string, scanStatus: FileScanStatus, isQuarantined?: boolean): Promise<void>;
   rename(id: string, ownerId: string, name: string): Promise<FileRecord | null>;
   moveMany(ids: string[], ownerId: string, targetFolderId: string | null): Promise<void>;
   findStalePending(olderThan: Date): Promise<FileRecord[]>;
@@ -35,6 +36,8 @@ export function toFileItem(record: FileRecord): FileItem {
     sizeBytes: record.sizeBytes,
     thumbnailKey: record.thumbnailKey ?? null,
     status: record.status,
+    scanStatus: record.scanStatus,
+    isQuarantined: record.isQuarantined,
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),
   };
@@ -111,6 +114,17 @@ export const drizzleFileRepository: FileRepository = {
 
   async updateThumbnailKey(id, thumbnailKey) {
     await db.update(files).set({ thumbnailKey, updatedAt: new Date() }).where(eq(files.id, id));
+  },
+
+  async updateScanStatus(id, scanStatus, isQuarantined) {
+    await db
+      .update(files)
+      .set({
+        scanStatus,
+        ...(isQuarantined !== undefined ? { isQuarantined } : {}),
+        updatedAt: new Date(),
+      })
+      .where(eq(files.id, id));
   },
 
   async markFailed(id) {

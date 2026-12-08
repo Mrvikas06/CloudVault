@@ -1,5 +1,6 @@
 import { type Job, Worker } from 'bullmq';
 import { createRedisConnection } from '../lib/redis.js';
+import { runMalwareScanJob } from './processors/malware-scan.js';
 import { runThumbnailJob } from './processors/thumbnail.js';
 import { runUploadValidationJob } from './processors/upload-validation.js';
 import {
@@ -22,6 +23,7 @@ export async function processFileJob(job: Job<FileJobPayload>): Promise<void> {
       await runThumbnailJob(job.data);
       return;
     case 'malware-scan':
+      await runMalwareScanJob(job.data);
       return;
     default:
       throw new Error(`Unknown file job: ${job.name}`);
