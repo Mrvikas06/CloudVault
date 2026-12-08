@@ -14,6 +14,7 @@ export interface UserRepository {
   findById(id: string): Promise<UserRecord | null>;
   create(input: CreateUserInput): Promise<UserRecord>;
   incrementStorageUsed(userId: string, deltaBytes: number): Promise<void>;
+  setStorageUsed(userId: string, usedBytes: number): Promise<void>;
 }
 
 export function toPublicUser(record: UserRecord): User {
@@ -58,6 +59,16 @@ export const drizzleUserRepository: UserRepository = {
       .update(users)
       .set({
         storageUsedBytes: sql`${users.storageUsedBytes} + ${deltaBytes}`,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId));
+  },
+
+  async setStorageUsed(userId, usedBytes) {
+    await db
+      .update(users)
+      .set({
+        storageUsedBytes: Math.max(0, usedBytes),
         updatedAt: new Date(),
       })
       .where(eq(users.id, userId));

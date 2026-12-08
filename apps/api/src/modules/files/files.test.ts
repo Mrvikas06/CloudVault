@@ -67,6 +67,10 @@ function createMockContext() {
       const u = usersMap.get(userId);
       if (u) u.storageUsedBytes += deltaBytes;
     },
+    async setStorageUsed(userId, usedBytes) {
+      const u = usersMap.get(userId);
+      if (u) u.storageUsedBytes = Math.max(0, usedBytes);
+    },
   };
 
   const fileRepo: FileRepository = {

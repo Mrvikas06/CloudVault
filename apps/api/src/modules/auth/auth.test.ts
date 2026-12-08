@@ -43,6 +43,12 @@ function createInMemoryRepos() {
         user.storageUsedBytes += deltaBytes;
       }
     },
+    async setStorageUsed(userId, usedBytes) {
+      const user = usersMap.get(userId);
+      if (user) {
+        user.storageUsedBytes = Math.max(0, usedBytes);
+      }
+    },
   };
 
   const refreshRepo: RefreshTokenRepository = {
