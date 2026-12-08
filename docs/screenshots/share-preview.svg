@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="520" viewBox="0 0 1200 520" fill="none">
+  <rect width="1200" height="520" rx="16" fill="#F8FAFC"/>
+  <rect x="260" y="64" width="680" height="392" rx="16" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <text x="304" y="122" fill="#0F172A" font-family="system-ui, sans-serif" font-size="22" font-weight="700">CloudVault Shared Link</text>
+  <text x="304" y="154" fill="#64748B" font-family="system-ui, sans-serif" font-size="14">Viewer-only access • Expires in 7 days • Access count 3 / 25</text>
+  <rect x="304" y="190" width="592" height="110" rx="12" fill="#F1F5F9"/>
+  <text x="332" y="238" fill="#0F172A" font-family="system-ui, sans-serif" font-size="18" font-weight="600">architecture-overview.pdf</text>
+  <text x="332" y="268" fill="#475569" font-family="system-ui, sans-serif" font-size="13">application/pdf • 2.4 MB • Verified clean by ClamAV</text>
+  <rect x="304" y="336" width="180" height="44" rx="10" fill="#2563EB"/>
+  <text x="348" y="364" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="14" font-weight="600">Download File</text>
+</svg>

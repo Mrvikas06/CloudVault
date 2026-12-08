@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" fill="none">
+  <rect width="1200" height="720" rx="16" fill="#0F172A"/>
+  <rect x="24" y="24" width="240" height="672" rx="12" fill="#1E293B"/>
+  <text x="48" y="68" fill="#F8FAFC" font-family="system-ui, sans-serif" font-size="20" font-weight="700">CloudVault</text>
+  <rect x="44" y="96" width="200" height="36" rx="8" fill="#3B82F6"/>
+  <text x="62" y="119" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="14" font-weight="600">My Drive</text>
+  <text x="62" y="160" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="14">Shared Links</text>
+  <text x="62" y="196" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="14">Activity Feed</text>
+  <text x="62" y="232" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="14">Trash</text>
+  <rect x="44" y="600" width="200" height="72" rx="8" fill="#0F172A"/>
+  <text x="58" y="626" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12" font-weight="600">Storage: 1.4 GB / 5.0 GB</text>
+  <rect x="58" y="642" width="172" height="8" rx="4" fill="#334155"/>
+  <rect x="58" y="642" width="54" height="8" rx="4" fill="#3B82F6"/>
+  <rect x="288" y="24" width="888" height="64" rx="12" fill="#1E293B"/>
+  <text x="316" y="62" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="14">Search files and folders... (Cmd/Ctrl + K)</text>
+  <rect x="288" y="112" width="280" height="160" rx="12" fill="#1E293B"/>
+  <text x="312" y="152" fill="#F8FAFC" font-family="system-ui, sans-serif" font-size="16" font-weight="600">architecture.pdf</text>
+  <rect x="312" y="170" width="64" height="22" rx="11" fill="#065F46"/>
+  <text x="326" y="185" fill="#6EE7B7" font-family="system-ui, sans-serif" font-size="11" font-weight="600">Clean</text>
+  <text x="312" y="242" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="12">2.4 MB • Updated today</text>
+  <rect x="592" y="112" width="280" height="160" rx="12" fill="#1E293B"/>
+  <text x="616" y="152" fill="#F8FAFC" font-family="system-ui, sans-serif" font-size="16" font-weight="600">release-banner.png</text>
+  <rect x="616" y="170" width="64" height="22" rx="11" fill="#065F46"/>
+  <text x="630" y="185" fill="#6EE7B7" font-family="system-ui, sans-serif" font-size="11" font-weight="600">Clean</text>
+  <text x="616" y="242" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="12">840 KB • Thumbnail ready</text>
+  <rect x="896" y="112" width="280" height="160" rx="12" fill="#1E293B"/>
+  <text x="920" y="152" fill="#F8FAFC" font-family="system-ui, sans-serif" font-size="16" font-weight="600">Projects / v1.0</text>
+  <text x="920" y="185" fill="#60A5FA" font-family="system-ui, sans-serif" font-size="12">Nested Folder • 14 items</text>
+  <text x="920" y="242" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="12">Shared viewer link active</text>
+</svg>

@@ -87,6 +87,12 @@ pnpm dev
 - `pnpm format` — format files with Prettier
 - `pnpm format:check` — verify formatting without modifying files
 
+## Screenshots
+
+![CloudVault Workspace](docs/screenshots/workspace-preview.svg)
+
+![CloudVault Public Share](docs/screenshots/share-preview.svg)
+
 ## Documentation
 
 - [System Architecture](docs/ARCHITECTURE.md)
