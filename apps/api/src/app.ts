@@ -9,6 +9,7 @@ import { fileRouter as defaultFileRouter } from './modules/files/file.routes.js'
 import { folderRouter as defaultFolderRouter } from './modules/folders/folder.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { quotaRouter as defaultQuotaRouter } from './modules/quota/quota.routes.js';
+import { searchRouter as defaultSearchRouter } from './modules/search/search.routes.js';
 import { shareRouter as defaultShareRouter } from './modules/shares/share.routes.js';
 import { trashRouter as defaultTrashRouter } from './modules/trash/trash.routes.js';
 
@@ -17,6 +18,7 @@ export interface AppDependencies {
   fileRouter?: Router;
   folderRouter?: Router;
   quotaRouter?: Router;
+  searchRouter?: Router;
   shareRouter?: Router;
   trashRouter?: Router;
 }
@@ -39,6 +41,7 @@ export function createApp(deps: AppDependencies = {}): Express {
   app.use('/api/files', deps.fileRouter ?? defaultFileRouter);
   app.use('/api/folders', deps.folderRouter ?? defaultFolderRouter);
   app.use('/api/quota', deps.quotaRouter ?? defaultQuotaRouter);
+  app.use('/api/search', deps.searchRouter ?? defaultSearchRouter);
   app.use('/api/shares', deps.shareRouter ?? defaultShareRouter);
   app.use('/api/trash', deps.trashRouter ?? defaultTrashRouter);
 
