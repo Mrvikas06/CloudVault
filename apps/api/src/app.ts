@@ -3,7 +3,7 @@ import cors from 'cors';
 import express, { type Express, type Router } from 'express';
 import helmet from 'helmet';
 import { config } from './config/index.js';
-import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
+import { AppError, errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { activityRouter as defaultActivityRouter } from './modules/activity/activity.routes.js';
 import { authRouter as defaultAuthRouter } from './modules/auth/auth.routes.js';
 import { fileRouter as defaultFileRouter } from './modules/files/file.routes.js';
@@ -50,10 +50,26 @@ export function createApp(deps: AppDependencies = {}): Express {
         : false,
     }),
   );
+  const allowedOrigins = new Set(
+    config.corsOrigin
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+  );
+
   app.use(
     cors({
-      origin: config.corsOrigin,
+      origin(origin, callback) {
+        if (!origin || allowedOrigins.has(origin)) {
+          callback(null, true);
+          return;
+        }
+        callback(new AppError(403, 'CORS_ORIGIN_FORBIDDEN', 'Origin not allowed by CORS policy'));
+      },
       credentials: true,
+      methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'Authorization'],
+      maxAge: 600,
     }),
   );
   app.use(express.json({ limit: '1mb' }));
