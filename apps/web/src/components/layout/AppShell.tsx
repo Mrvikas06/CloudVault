@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { DriveWorkspace } from '@/features/files/DriveWorkspace';
+import { CommandPalette } from '@/features/search/CommandPalette';
 import { NAV_ITEMS, type NavSection, Sidebar } from './Sidebar';
 import { TopBar, type ViewMode } from './TopBar';
 
@@ -13,20 +14,24 @@ export function AppShell({ topBarActions }: AppShellProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setPaletteOpen((prev) => !prev);
+        return;
+      }
+
       const target = event.target as HTMLElement | null;
       const isInput =
         target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.isContentEditable;
 
       if (isInput) return;
 
-      if (
-        event.key === '/' ||
-        ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k')
-      ) {
+      if (event.key === '/') {
         event.preventDefault();
         searchInputRef.current?.focus();
       } else if (event.key === '[') {
@@ -68,6 +73,12 @@ export function AppShell({ topBarActions }: AppShellProps) {
           <DriveWorkspace section={activeSection} searchQuery={searchQuery} viewMode={viewMode} />
         </main>
       </div>
+
+      <CommandPalette
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        onNavigateSection={setActiveSection}
+      />
     </div>
   );
 }
