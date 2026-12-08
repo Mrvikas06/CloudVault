@@ -19,6 +19,7 @@
     "@aws-sdk/s3-request-presigner": "^3.1185.0",
     "@cloudvault/shared": "workspace:*",
     "bcryptjs": "^3.0.3",
+    "bullmq": "^6.7.13",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^16.5.0",
