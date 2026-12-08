@@ -48,6 +48,12 @@ export function AppShell({ topBarActions }: AppShellProps) {
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-background text-foreground">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-xs focus:font-medium focus:text-primary-foreground"
+      >
+        Skip to main content
+      </a>
       <Sidebar
         activeSection={activeSection}
         onSelectSection={setActiveSection}
@@ -69,7 +75,11 @@ export function AppShell({ topBarActions }: AppShellProps) {
           actions={topBarActions}
         />
 
-        <main className="flex flex-1 flex-col overflow-y-auto p-4 sm:p-6">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="flex flex-1 flex-col overflow-y-auto p-4 focus:outline-none sm:p-6"
+        >
           <DriveWorkspace section={activeSection} searchQuery={searchQuery} viewMode={viewMode} />
         </main>
       </div>

@@ -31,17 +31,25 @@ export function FileListView({
 
   return (
     <div className="overflow-hidden rounded-lg border border-border bg-surface-elevated">
-      <table className="w-full border-collapse text-left text-sm">
+      <table className="w-full border-collapse text-left text-sm" aria-label="Files">
         <thead>
           <tr className="border-b border-border bg-surface-subtle text-xs font-medium text-muted-foreground">
-            <th className="w-10 px-3 py-2.5">
+            <th scope="col" className="w-10 px-3 py-2.5">
               <span className="sr-only">Select</span>
             </th>
-            <th className="px-3 py-2.5">Name</th>
-            <th className="hidden px-4 py-2.5 sm:table-cell">Type</th>
-            <th className="px-4 py-2.5">Size</th>
-            <th className="hidden px-4 py-2.5 md:table-cell">Uploaded</th>
-            <th className="w-12 px-4 py-2.5 text-right">
+            <th scope="col" className="px-3 py-2.5">
+              Name
+            </th>
+            <th scope="col" className="hidden px-4 py-2.5 sm:table-cell">
+              Type
+            </th>
+            <th scope="col" className="px-4 py-2.5">
+              Size
+            </th>
+            <th scope="col" className="hidden px-4 py-2.5 md:table-cell">
+              Uploaded
+            </th>
+            <th scope="col" className="w-12 px-4 py-2.5 text-right">
               <span className="sr-only">Actions</span>
             </th>
           </tr>
