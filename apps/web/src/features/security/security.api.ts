@@ -26,3 +26,45 @@ export function confirmEmailVerification(token: string): Promise<{ verified: tru
     body: JSON.stringify({ token }),
   });
 }
+
+export interface SessionInfo {
+  id: string;
+  familyId: string;
+  createdAt: string;
+  expiresAt: string;
+}
+
+export function getTotpStatusRequest(): Promise<{
+  enabled: boolean;
+  remainingRecoveryCodes: number;
+}> {
+  return apiFetch('/security/totp/status');
+}
+
+export function setupTotpRequest(): Promise<{ secret: string; otpauthUri: string }> {
+  return apiFetch('/security/totp/setup', { method: 'POST' });
+}
+
+export function enableTotpRequest(
+  code: string,
+): Promise<{ enabled: true; recoveryCodes: string[] }> {
+  return apiFetch('/security/totp/enable', {
+    method: 'POST',
+    body: JSON.stringify({ code }),
+  });
+}
+
+export function disableTotpRequest(code: string): Promise<{ enabled: false }> {
+  return apiFetch('/security/totp/disable', {
+    method: 'POST',
+    body: JSON.stringify({ code }),
+  });
+}
+
+export function listSessionsRequest(): Promise<{ sessions: SessionInfo[] }> {
+  return apiFetch('/security/sessions');
+}
+
+export function revokeSessionRequest(id: string): Promise<{ revoked: true }> {
+  return apiFetch(`/security/sessions/${id}`, { method: 'DELETE' });
+}

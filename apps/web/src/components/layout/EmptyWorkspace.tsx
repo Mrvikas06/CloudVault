@@ -27,6 +27,10 @@ const EMPTY_COPY: Record<NavSection, { title: string; description: string }> = {
     title: 'No analytics data yet',
     description: 'Upload files to view storage analytics.',
   },
+  security: {
+    title: 'Security settings',
+    description: 'Configure two-factor authentication and active sessions.',
+  },
   trash: {
     title: 'Trash is empty',
     description: 'Deleted files remain recoverable here before permanent removal.',

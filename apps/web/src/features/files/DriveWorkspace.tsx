@@ -30,6 +30,7 @@ import { ActivityPage } from '@/features/activity/ActivityPage';
 import { RecentPage } from '@/features/files/RecentPage';
 import { StarredPage } from '@/features/files/StarredPage';
 import { AnalyticsDashboard } from '@/features/quota/AnalyticsDashboard';
+import { SecuritySettingsPage } from '@/features/security/SecuritySettingsPage';
 import { ManageLinksPage } from '@/features/shares/ManageLinksPage';
 import { ShareDialog, type ShareTarget } from '@/features/shares/ShareDialog';
 import { softDeleteRequest } from '@/features/trash/trash.api';
@@ -238,6 +239,10 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
 
   if (section === 'analytics') {
     return <AnalyticsDashboard />;
+  }
+
+  if (section === 'security') {
+    return <SecuritySettingsPage />;
   }
 
   if (section !== 'drive') {
