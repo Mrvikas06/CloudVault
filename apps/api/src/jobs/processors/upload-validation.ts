@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { type FileJobPayload } from '../queues.js';
 import { type FileRepository, drizzleFileRepository } from '../../modules/files/file.repository.js';
 import { type StorageService, s3StorageService } from '../../modules/storage/storage.service.js';
@@ -42,6 +43,12 @@ export async function runUploadValidationJob(
       await deps.fileRepo.markFailed(file.id);
       await deps.storage.deleteObject(payload.storageKey).catch(() => undefined);
       return { valid: false, reason: 'MAGIC_BYTE_MISMATCH' };
+    }
+
+    if (!file.contentHash) {
+      const fullBuffer = await deps.storage.getObjectBuffer(payload.storageKey);
+      const sha256 = crypto.createHash('sha256').update(fullBuffer).digest('hex');
+      await deps.fileRepo.updateContentHash?.(file.id, sha256);
     }
   }
 

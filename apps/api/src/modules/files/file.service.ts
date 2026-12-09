@@ -126,6 +126,7 @@ export function createFileService({
       storageKey,
       mimeType,
       sizeBytes: input.sizeBytes,
+      contentHash: input.contentHash ?? null,
     });
 
     return { record, mimeType, storageKey };
