@@ -14,6 +14,15 @@ const verifyConfirmSchema = z.object({
   token: z.string().min(10),
 });
 
+const passwordResetRequestSchema = z.object({
+  email: z.string().email(),
+});
+
+const passwordResetConfirmSchema = z.object({
+  token: z.string().min(10),
+  newPassword: z.string().min(8, 'Password must be at least 8 characters').max(128),
+});
+
 export function createSecurityRouter(
   accountSecurityService = createAccountSecurityService({
     securityRepo: drizzleAccountSecurityRepository,
@@ -42,6 +51,37 @@ export function createSecurityRouter(
         const result = await accountSecurityService.verifyEmailToken(
           (req.body as { token: string }).token,
         );
+        res.status(200).json(result);
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  router.post(
+    '/password-reset/request',
+    limiter,
+    validateRequest({ body: passwordResetRequestSchema }),
+    async (req, res, next) => {
+      try {
+        const result = await accountSecurityService.requestPasswordReset(
+          (req.body as { email: string }).email,
+        );
+        res.status(200).json(result);
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  router.post(
+    '/password-reset/confirm',
+    limiter,
+    validateRequest({ body: passwordResetConfirmSchema }),
+    async (req, res, next) => {
+      try {
+        const { token, newPassword } = req.body as { token: string; newPassword: string };
+        const result = await accountSecurityService.resetPassword(token, newPassword);
         res.status(200).json(result);
       } catch (err) {
         next(err);
