@@ -20,6 +20,16 @@ const AppShell = lazy(() =>
 const PublicSharePage = lazy(() =>
   import('@/features/shares/PublicSharePage').then((mod) => ({ default: mod.PublicSharePage })),
 );
+const ForgotPasswordPage = lazy(() =>
+  import('@/features/security/ForgotPasswordPage').then((mod) => ({
+    default: mod.ForgotPasswordPage,
+  })),
+);
+const ResetPasswordPage = lazy(() =>
+  import('@/features/security/ResetPasswordPage').then((mod) => ({
+    default: mod.ResetPasswordPage,
+  })),
+);
 
 function TopBarActions() {
   const user = useAuthStore((s) => s.user);
@@ -65,6 +75,8 @@ function AppRoutes() {
         <Route element={<GuestRoute />}>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
         </Route>
 
         <Route path="/share/:token" element={<PublicSharePage />} />
