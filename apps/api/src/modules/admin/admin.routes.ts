@@ -6,6 +6,7 @@ import { type AdminService, defaultAdminService } from './admin.service.js';
 
 const userIdParams = z.object({ id: z.string().uuid() });
 const suspendBodySchema = z.object({ suspended: z.boolean() });
+const quotaBodySchema = z.object({ quotaBytes: z.number().int().positive() });
 
 export function createAdminRouter(adminService: AdminService = defaultAdminService): Router {
   const router = Router();
@@ -54,6 +55,23 @@ export function createAdminRouter(adminService: AdminService = defaultAdminServi
       next(err);
     }
   });
+
+  router.patch(
+    '/users/:id/quota',
+    validateRequest({ params: userIdParams, body: quotaBodySchema }),
+    async (req, res, next) => {
+      try {
+        const result = await adminService.updateUserQuota(
+          req.user!.id,
+          req.params.id as string,
+          (req.body as { quotaBytes: number }).quotaBytes,
+        );
+        res.status(200).json(result);
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
 
   return router;
 }
