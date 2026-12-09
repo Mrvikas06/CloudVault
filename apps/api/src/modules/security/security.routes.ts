@@ -10,6 +10,10 @@ import {
 } from '../auth/auth.repository.js';
 import { drizzleUserRepository } from '../users/user.repository.js';
 import {
+  type AccountLifecycleService,
+  defaultAccountLifecycleService,
+} from './account-lifecycle.service.js';
+import {
   createAccountSecurityService,
   drizzleAccountSecurityRepository,
 } from './account-security.service.js';
@@ -53,6 +57,7 @@ export function createSecurityRouter(
   }),
   refreshRepo: RefreshTokenRepository = drizzleRefreshTokenRepository,
   apiKeyService: ApiKeyService = defaultApiKeyService,
+  lifecycleService: AccountLifecycleService = defaultAccountLifecycleService,
 ): Router {
   const router = Router();
   const limiter = createAuthRateLimiter();
@@ -265,6 +270,16 @@ export function createSecurityRouter(
       }
     },
   );
+
+  router.get('/account/export', requireAuth, async (req, res, next) => {
+    try {
+      const bundle = await lifecycleService.exportData(req.user!.id);
+      res.setHeader('Content-Disposition', 'attachment; filename="cloudvault-export.json"');
+      res.status(200).json(bundle);
+    } catch (err) {
+      next(err);
+    }
+  });
 
   return router;
 }
