@@ -7,6 +7,7 @@ import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { ListSkeleton } from '@/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { logoutRequest } from '@/features/auth/auth.api';
+import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { GuestRoute } from '@/features/auth/GuestRoute';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { ProtectedRoute } from '@/features/auth/ProtectedRoute';
@@ -45,6 +46,7 @@ function TopBarActions() {
 
   return (
     <div className="flex items-center gap-1">
+      {user && <NotificationBell />}
       <ThemeToggle />
       {user && (
         <Tooltip>

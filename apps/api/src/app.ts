@@ -13,6 +13,7 @@ import { collaborationRouter as defaultCollaborationRouter } from './modules/col
 import { fileRouter as defaultFileRouter } from './modules/files/file.routes.js';
 import { folderRouter as defaultFolderRouter } from './modules/folders/folder.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import { notificationRouter as defaultNotificationRouter } from './modules/notifications/notification.routes.js';
 import { quotaRouter as defaultQuotaRouter } from './modules/quota/quota.routes.js';
 import { searchRouter as defaultSearchRouter } from './modules/search/search.routes.js';
 import { securityRouter as defaultSecurityRouter } from './modules/security/security.routes.js';
@@ -29,6 +30,7 @@ export interface AppDependencies {
   fileRouter?: Router;
   folderRouter?: Router;
   jobsRouter?: Router;
+  notificationRouter?: Router;
   quotaRouter?: Router;
   searchRouter?: Router;
   securityRouter?: Router;
@@ -98,6 +100,7 @@ export function createApp(deps: AppDependencies = {}): Express {
   app.use('/api/files', deps.fileRouter ?? defaultFileRouter);
   app.use('/api/folders', deps.folderRouter ?? defaultFolderRouter);
   app.use('/api/jobs', deps.jobsRouter ?? defaultQueueDashboardRouter);
+  app.use('/api/notifications', deps.notificationRouter ?? defaultNotificationRouter);
   app.use('/api/quota', deps.quotaRouter ?? defaultQuotaRouter);
   app.use('/api/search', deps.searchRouter ?? defaultSearchRouter);
   app.use('/api/security', deps.securityRouter ?? defaultSecurityRouter);
