@@ -4,6 +4,10 @@ import { requireAuth } from '../../middleware/auth.js';
 import { createAuthRateLimiter } from '../../middleware/rate-limit.js';
 import { validateRequest } from '../../middleware/validate.js';
 import { defaultEmailService } from '../email/email.service.js';
+import {
+  drizzleRefreshTokenRepository,
+  type RefreshTokenRepository,
+} from '../auth/auth.repository.js';
 import { drizzleUserRepository } from '../users/user.repository.js';
 import {
   createAccountSecurityService,
@@ -38,6 +42,7 @@ export function createSecurityRouter(
     totpRepo: drizzleTotpRepository,
     userRepo: drizzleUserRepository,
   }),
+  refreshRepo: RefreshTokenRepository = drizzleRefreshTokenRepository,
 ): Router {
   const router = Router();
   const limiter = createAuthRateLimiter();
@@ -166,6 +171,24 @@ export function createSecurityRouter(
       }
       const codes = await totpService.regenerateRecoveryCodes(req.user!.id);
       res.status(200).json({ recoveryCodes: codes });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get('/sessions', requireAuth, async (req, res, next) => {
+    try {
+      const records = refreshRepo.listActiveByUser
+        ? await refreshRepo.listActiveByUser(req.user!.id)
+        : [];
+      res.status(200).json({
+        sessions: records.map((s) => ({
+          id: s.id,
+          familyId: s.familyId,
+          createdAt: s.createdAt.toISOString(),
+          expiresAt: s.expiresAt.toISOString(),
+        })),
+      });
     } catch (err) {
       next(err);
     }
