@@ -1,4 +1,5 @@
 export * from './activity.js';
+export * from './collaboration.js';
 export * from './file-versions.js';
 export * from './files.js';
 export * from './folders.js';

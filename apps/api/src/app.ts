@@ -19,6 +19,7 @@ import { shareRouter as defaultShareRouter } from './modules/shares/share.routes
 import { tagRouter as defaultTagRouter } from './modules/tags/tag.routes.js';
 import { trashRouter as defaultTrashRouter } from './modules/trash/trash.routes.js';
 import { versionRouter as defaultVersionRouter } from './modules/versions/version.routes.js';
+import { workspaceRouter as defaultWorkspaceRouter } from './modules/workspaces/workspace.routes.js';
 
 export interface AppDependencies {
   activityRouter?: Router;
@@ -33,6 +34,7 @@ export interface AppDependencies {
   tagRouter?: Router;
   trashRouter?: Router;
   versionRouter?: Router;
+  workspaceRouter?: Router;
 }
 
 export function createApp(deps: AppDependencies = {}): Express {
@@ -100,6 +102,7 @@ export function createApp(deps: AppDependencies = {}): Express {
   app.use('/api/tags', deps.tagRouter ?? defaultTagRouter);
   app.use('/api/trash', deps.trashRouter ?? defaultTrashRouter);
   app.use('/api/versions', deps.versionRouter ?? defaultVersionRouter);
+  app.use('/api/workspaces', deps.workspaceRouter ?? defaultWorkspaceRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

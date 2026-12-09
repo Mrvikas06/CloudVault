@@ -8,6 +8,7 @@ import {
   FolderOpen,
   Plus,
   Share2,
+  Shield,
   Star,
   Trash2,
   X,
@@ -21,7 +22,7 @@ import { cn } from '@/lib/utils';
 import { useDriveStore } from '@/stores/drive.store';
 
 export type NavSection =
-  'drive' | 'shared' | 'starred' | 'recent' | 'activity' | 'analytics' | 'trash';
+  'drive' | 'shared' | 'starred' | 'recent' | 'activity' | 'analytics' | 'security' | 'trash';
 
 export const NAV_ITEMS: Array<{
   id: NavSection;
@@ -34,6 +35,7 @@ export const NAV_ITEMS: Array<{
   { id: 'recent', label: 'Recent', icon: Clock },
   { id: 'activity', label: 'Activity', icon: Activity },
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+  { id: 'security', label: 'Security', icon: Shield },
   { id: 'trash', label: 'Trash', icon: Trash2 },
 ];
 

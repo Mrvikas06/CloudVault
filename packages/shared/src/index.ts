@@ -1,6 +1,7 @@
 export * from './constants/files.js';
 export * from './schemas/activity.js';
 export * from './schemas/auth.js';
+export * from './schemas/collaboration.js';
 export * from './schemas/error.js';
 export * from './schemas/file.js';
 export * from './schemas/folder.js';
