@@ -1,5 +1,6 @@
 import {
   Activity,
+  BarChart3,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -19,7 +20,8 @@ import { UsageMeter } from '@/features/quota/UsageMeter';
 import { cn } from '@/lib/utils';
 import { useDriveStore } from '@/stores/drive.store';
 
-export type NavSection = 'drive' | 'shared' | 'starred' | 'recent' | 'activity' | 'trash';
+export type NavSection =
+  'drive' | 'shared' | 'starred' | 'recent' | 'activity' | 'analytics' | 'trash';
 
 export const NAV_ITEMS: Array<{
   id: NavSection;
@@ -31,6 +33,7 @@ export const NAV_ITEMS: Array<{
   { id: 'starred', label: 'Starred', icon: Star },
   { id: 'recent', label: 'Recent', icon: Clock },
   { id: 'activity', label: 'Activity', icon: Activity },
+  { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   { id: 'trash', label: 'Trash', icon: Trash2 },
 ];
 
