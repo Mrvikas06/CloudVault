@@ -355,6 +355,77 @@ export function createFileService({
       }
       return { file: toFileItem(updated) };
     },
+
+    async duplicateFile(
+      userId: string,
+      fileId: string,
+      targetFolderId?: string | null,
+    ): Promise<{ file: FileItem }> {
+      const source = await fileRepo.findByIdForOwner(fileId, userId);
+      if (!source || source.status !== 'ready') {
+        throw new AppError(404, 'FILE_NOT_FOUND', 'File not found');
+      }
+
+      const user = await userRepo.findById(userId);
+      if (!user) {
+        throw new AppError(404, 'USER_NOT_FOUND', 'User account not found');
+      }
+
+      if (quotaService) {
+        await quotaService.assertQuotaAvailable(userId, source.sizeBytes);
+      } else {
+        validateUploadSize(source.sizeBytes, user.storageQuotaBytes, user.storageUsedBytes);
+      }
+
+      const destFolderId =
+        targetFolderId !== undefined ? targetFolderId : (source.folderId ?? null);
+      if (destFolderId !== null && folderRepo) {
+        const folder = await folderRepo.findByIdForOwner(destFolderId, userId);
+        if (!folder) {
+          throw new AppError(404, 'FOLDER_NOT_FOUND', 'Target folder not found');
+        }
+      }
+
+      const dotIndex = source.name.lastIndexOf('.');
+      const copyName =
+        dotIndex > 0
+          ? `${source.name.slice(0, dotIndex)} (copy)${source.name.slice(dotIndex)}`
+          : `${source.name} (copy)`;
+      const destKey = buildSafeStorageKey(userId, copyName);
+
+      if (storage.copyObject) {
+        await storage.copyObject(source.storageKey, destKey);
+      }
+
+      const created = await fileRepo.create({
+        ownerId: userId,
+        folderId: destFolderId,
+        name: copyName,
+        storageKey: destKey,
+        mimeType: source.mimeType,
+        sizeBytes: source.sizeBytes,
+      });
+
+      const ready = await fileRepo.markReady(created.id, source.sizeBytes);
+      if (quotaService) {
+        await quotaService.getUsage(userId);
+      } else {
+        await userRepo.incrementStorageUsed(userId, source.sizeBytes);
+      }
+
+      await activityService
+        ?.record({
+          userId,
+          action: 'upload',
+          resourceType: 'file',
+          resourceId: ready.id,
+          resourceName: ready.name,
+          metadata: { duplicatedFrom: source.id },
+        })
+        .catch(() => undefined);
+
+      return { file: toFileItem(ready) };
+    },
   };
 }
 

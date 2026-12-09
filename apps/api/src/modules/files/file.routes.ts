@@ -34,6 +34,10 @@ const starFileSchema = z.object({
   isStarred: z.boolean(),
 });
 
+const copyFileSchema = z.object({
+  folderId: z.string().uuid().nullable().optional(),
+});
+
 export function createFileRouter(
   fileService = createFileService({
     fileRepo: drizzleFileRepository,
@@ -109,6 +113,11 @@ export function createFileRouter(
     '/:id/star',
     validateRequest({ params: fileIdParamsSchema, body: starFileSchema }),
     controller.setStarred,
+  );
+  router.post(
+    '/:id/copy',
+    validateRequest({ params: fileIdParamsSchema, body: copyFileSchema }),
+    controller.duplicate,
   );
 
   return router;

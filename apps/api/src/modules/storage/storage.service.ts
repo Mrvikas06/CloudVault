@@ -1,6 +1,7 @@
 import {
   AbortMultipartUploadCommand,
   CompleteMultipartUploadCommand,
+  CopyObjectCommand,
   CreateMultipartUploadCommand,
   DeleteObjectCommand,
   GetObjectCommand,
@@ -54,6 +55,7 @@ export interface StorageService {
   headObject(key: string): Promise<ObjectMetadata | null>;
   getObjectBuffer?(key: string, maxBytes?: number): Promise<Buffer>;
   putObjectBuffer?(params: { key: string; body: Buffer; contentType: string }): Promise<void>;
+  copyObject?(sourceKey: string, destKey: string): Promise<void>;
   deleteObject(key: string): Promise<void>;
   listObjects(prefix: string): Promise<ListedObject[]>;
   createMultipartUpload(params: {
@@ -158,6 +160,16 @@ export const s3StorageService: StorageService = {
         Key: key,
         Body: body,
         ContentType: contentType,
+      }),
+    );
+  },
+
+  async copyObject(sourceKey, destKey) {
+    await s3Client.send(
+      new CopyObjectCommand({
+        Bucket: config.s3.bucket,
+        CopySource: `${config.s3.bucket}/${encodeURIComponent(sourceKey)}`,
+        Key: destKey,
       }),
     );
   },

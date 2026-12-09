@@ -175,5 +175,19 @@ export function createFileController(fileService: FileService) {
         next(err);
       }
     },
+
+    async duplicate(req: Request, res: Response, next: NextFunction): Promise<void> {
+      try {
+        const body = (req.body ?? {}) as { folderId?: string | null };
+        const result = await fileService.duplicateFile(
+          getUserId(req),
+          req.params.id as string,
+          body.folderId,
+        );
+        res.status(201).json(result);
+      } catch (err) {
+        next(err);
+      }
+    },
   };
 }
