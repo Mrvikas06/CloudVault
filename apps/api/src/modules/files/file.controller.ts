@@ -189,5 +189,15 @@ export function createFileController(fileService: FileService) {
         next(err);
       }
     },
+
+    async checkDuplicates(req: Request, res: Response, next: NextFunction): Promise<void> {
+      try {
+        const { contentHash } = req.body as { contentHash: string };
+        const duplicates = await fileService.findDuplicatesByHash(getUserId(req), contentHash);
+        res.status(200).json({ duplicates });
+      } catch (err) {
+        next(err);
+      }
+    },
   };
 }

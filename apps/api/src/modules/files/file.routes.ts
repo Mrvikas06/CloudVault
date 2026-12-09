@@ -38,6 +38,10 @@ const copyFileSchema = z.object({
   folderId: z.string().uuid().nullable().optional(),
 });
 
+const checkDuplicatesSchema = z.object({
+  contentHash: z.string().regex(/^[a-f0-9]{64}$/i, 'Invalid SHA-256 hash'),
+});
+
 export function createFileRouter(
   fileService = createFileService({
     fileRepo: drizzleFileRepository,
@@ -61,6 +65,11 @@ export function createFileRouter(
   router.get('/', controller.list);
   router.get('/starred', controller.listStarred);
   router.get('/recent', controller.listRecent);
+  router.post(
+    '/duplicates/check',
+    validateRequest({ body: checkDuplicatesSchema }),
+    controller.checkDuplicates,
+  );
   router.post(
     '/presign',
     uploadRateLimiter,

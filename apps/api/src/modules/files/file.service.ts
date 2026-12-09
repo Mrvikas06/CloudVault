@@ -331,6 +331,13 @@ export function createFileService({
       return records.map(toFileItem);
     },
 
+    async findDuplicatesByHash(userId: string, contentHash: string): Promise<FileItem[]> {
+      const records = fileRepo.findByContentHash
+        ? await fileRepo.findByContentHash(userId, contentHash)
+        : (await fileRepo.listReadyByOwner(userId)).filter((r) => r.contentHash === contentHash);
+      return records.map(toFileItem);
+    },
+
     async listRecentFiles(userId: string, limit = 30): Promise<FileItem[]> {
       const clamped = Math.max(1, Math.min(100, limit));
       const records = fileRepo.listRecent
