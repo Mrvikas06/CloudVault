@@ -1,6 +1,19 @@
 import { Readable, type Writable } from 'node:stream';
-import archiver from 'archiver';
+import * as archiverModule from 'archiver';
 import { AppError } from '../../middleware/error-handler.js';
+
+interface ZipArchiveStream {
+  pipe(dest: Writable): Writable;
+  append(source: Readable | Buffer, data: { name: string }): unknown;
+  finalize(): Promise<void>;
+  on(event: 'error', listener: (err: Error) => void): unknown;
+}
+
+const ZipArchiveCtor = (
+  archiverModule as unknown as {
+    ZipArchive: new (options?: { zlib?: { level?: number } }) => ZipArchiveStream;
+  }
+).ZipArchive;
 import { type FileRepository } from '../files/file.repository.js';
 import { type FolderRepository } from '../folders/folder.repository.js';
 import { type StorageService } from '../storage/storage.service.js';
@@ -75,7 +88,7 @@ export function createZipService({ fileRepo, folderRepo, storage }: ZipServiceDe
     },
 
     async streamZipToWritable(entries: ZipEntryItem[], writable: Writable): Promise<void> {
-      const archive = archiver('zip', { zlib: { level: 6 } });
+      const archive = new ZipArchiveCtor({ zlib: { level: 6 } });
 
       const completion = new Promise<void>((resolve, reject) => {
         archive.on('error', reject);

@@ -11,6 +11,10 @@ const EMPTY_COPY: Record<NavSection, { title: string; description: string }> = {
     title: 'No shared items yet',
     description: 'Files and folders shared with you will appear here.',
   },
+  starred: {
+    title: 'No starred files yet',
+    description: 'Star important files for quick access.',
+  },
   recent: {
     title: 'No recent activity',
     description: 'Files you upload or preview will show up here for quick access.',
@@ -18,6 +22,10 @@ const EMPTY_COPY: Record<NavSection, { title: string; description: string }> = {
   activity: {
     title: 'No activity recorded',
     description: 'Uploads, shares, and folder updates will appear in your audit log.',
+  },
+  analytics: {
+    title: 'No analytics data yet',
+    description: 'Upload files to view storage analytics.',
   },
   trash: {
     title: 'Trash is empty',

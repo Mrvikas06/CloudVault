@@ -104,49 +104,6 @@ export const drizzleFileRepository: FileRepository = {
       .limit(500);
   },
 
-  async listStarred(ownerId) {
-    return db
-      .select()
-      .from(files)
-      .where(
-        and(
-          eq(files.ownerId, ownerId),
-          eq(files.status, 'ready'),
-          eq(files.isDeleted, false),
-          eq(files.isStarred, true),
-        ),
-      )
-      .orderBy(desc(files.updatedAt))
-      .limit(200);
-  },
-
-  async listRecent(ownerId, limit) {
-    return db
-      .select()
-      .from(files)
-      .where(and(eq(files.ownerId, ownerId), eq(files.status, 'ready'), eq(files.isDeleted, false)))
-      .orderBy(desc(files.updatedAt))
-      .limit(limit);
-  },
-
-  async setStarred(id, ownerId, isStarred) {
-    const [row] = await db
-      .update(files)
-      .set({ isStarred, updatedAt: new Date() })
-      .where(and(eq(files.id, id), eq(files.ownerId, ownerId), eq(files.isDeleted, false)))
-      .returning();
-    return row ?? null;
-  },
-
-  async setColorLabel(id, ownerId, colorLabel) {
-    const [row] = await db
-      .update(files)
-      .set({ colorLabel, updatedAt: new Date() })
-      .where(and(eq(files.id, id), eq(files.ownerId, ownerId), eq(files.isDeleted, false)))
-      .returning();
-    return row ?? null;
-  },
-
   async listReadyByOwnerInFolder(ownerId, folderId) {
     const folderCond = folderId === null ? isNull(files.folderId) : eq(files.folderId, folderId);
     return db
