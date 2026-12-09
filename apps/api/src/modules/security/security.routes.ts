@@ -152,6 +152,25 @@ export function createSecurityRouter(
     },
   );
 
+  router.post('/totp/recovery-codes', requireAuth, limiter, async (req, res, next) => {
+    try {
+      const status = await totpService.getStatus(req.user!.id);
+      if (!status.enabled) {
+        res.status(400).json({
+          error: {
+            code: 'TOTP_NOT_ENABLED',
+            message: 'Enable 2FA before regenerating recovery codes',
+          },
+        });
+        return;
+      }
+      const codes = await totpService.regenerateRecoveryCodes(req.user!.id);
+      res.status(200).json({ recoveryCodes: codes });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   return router;
 }
 
