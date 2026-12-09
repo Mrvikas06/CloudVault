@@ -17,6 +17,8 @@ export interface FileRepository {
   findByIdForOwner(id: string, ownerId: string): Promise<FileRecord | null>;
   listReadyByOwner(ownerId: string): Promise<FileRecord[]>;
   listReadyByOwnerInFolder(ownerId: string, folderId: string | null): Promise<FileRecord[]>;
+  listStarred?(ownerId: string): Promise<FileRecord[]>;
+  setStarred?(id: string, ownerId: string, isStarred: boolean): Promise<FileRecord | null>;
   markReady(id: string, actualSizeBytes: number): Promise<FileRecord>;
   markFailed(id: string): Promise<void>;
   updateThumbnailKey?(id: string, thumbnailKey: string): Promise<void>;
@@ -40,6 +42,7 @@ export function toFileItem(record: FileRecord): FileItem {
     status: record.status,
     scanStatus: record.scanStatus,
     isQuarantined: record.isQuarantined,
+    isStarred: record.isStarred,
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),
   };
@@ -83,6 +86,31 @@ export const drizzleFileRepository: FileRepository = {
       .limit(500);
   },
 
+  async listStarred(ownerId) {
+    return db
+      .select()
+      .from(files)
+      .where(
+        and(
+          eq(files.ownerId, ownerId),
+          eq(files.status, 'ready'),
+          eq(files.isDeleted, false),
+          eq(files.isStarred, true),
+        ),
+      )
+      .orderBy(desc(files.updatedAt))
+      .limit(200);
+  },
+
+  async setStarred(id, ownerId, isStarred) {
+    const [row] = await db
+      .update(files)
+      .set({ isStarred, updatedAt: new Date() })
+      .where(and(eq(files.id, id), eq(files.ownerId, ownerId), eq(files.isDeleted, false)))
+      .returning();
+    return row ?? null;
+  },
+
   async listReadyByOwnerInFolder(ownerId, folderId) {
     const folderCond = folderId === null ? isNull(files.folderId) : eq(files.folderId, folderId);
     return db
@@ -98,6 +126,31 @@ export const drizzleFileRepository: FileRepository = {
       )
       .orderBy(desc(files.createdAt))
       .limit(500);
+  },
+
+  async listStarred(ownerId) {
+    return db
+      .select()
+      .from(files)
+      .where(
+        and(
+          eq(files.ownerId, ownerId),
+          eq(files.status, 'ready'),
+          eq(files.isDeleted, false),
+          eq(files.isStarred, true),
+        ),
+      )
+      .orderBy(desc(files.updatedAt))
+      .limit(200);
+  },
+
+  async setStarred(id, ownerId, isStarred) {
+    const [row] = await db
+      .update(files)
+      .set({ isStarred, updatedAt: new Date() })
+      .where(and(eq(files.id, id), eq(files.ownerId, ownerId), eq(files.isDeleted, false)))
+      .returning();
+    return row ?? null;
   },
 
   async markReady(id, actualSizeBytes) {

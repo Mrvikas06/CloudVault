@@ -149,6 +149,7 @@ function createMockContext() {
         status: 'ready',
         scanStatus: 'clean',
         isQuarantined: false,
+        isStarred: false,
         isDeleted: false,
         deletedAt: null,
         createdAt: now,

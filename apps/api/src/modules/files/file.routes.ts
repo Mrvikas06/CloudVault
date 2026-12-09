@@ -30,6 +30,10 @@ const fileIdParamsSchema = z.object({
   id: z.string().uuid(),
 });
 
+const starFileSchema = z.object({
+  isStarred: z.boolean(),
+});
+
 export function createFileRouter(
   fileService = createFileService({
     fileRepo: drizzleFileRepository,
@@ -51,6 +55,7 @@ export function createFileRouter(
   router.use(requireAuth);
 
   router.get('/', controller.list);
+  router.get('/starred', controller.listStarred);
   router.post(
     '/presign',
     uploadRateLimiter,
@@ -98,6 +103,11 @@ export function createFileRouter(
     '/:id/rename',
     validateRequest({ params: fileIdParamsSchema, body: renameItemSchema }),
     controller.rename,
+  );
+  router.patch(
+    '/:id/star',
+    validateRequest({ params: fileIdParamsSchema, body: starFileSchema }),
+    controller.setStarred,
   );
 
   return router;

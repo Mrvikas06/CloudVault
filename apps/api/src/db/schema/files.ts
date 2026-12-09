@@ -36,6 +36,7 @@ export const files = pgTable(
     status: fileStatusEnum('status').notNull().default('pending'),
     scanStatus: fileScanStatusEnum('scan_status').notNull().default('pending'),
     isQuarantined: boolean('is_quarantined').notNull().default(false),
+    isStarred: boolean('is_starred').notNull().default(false),
     isDeleted: boolean('is_deleted').notNull().default(false),
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

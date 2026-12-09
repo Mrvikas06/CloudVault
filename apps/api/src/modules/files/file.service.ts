@@ -322,6 +322,28 @@ export function createFileService({
         .catch(() => undefined);
       return { file: toFileItem(updated) };
     },
+
+    async listStarredFiles(userId: string): Promise<FileItem[]> {
+      const records = fileRepo.listStarred
+        ? await fileRepo.listStarred(userId)
+        : (await fileRepo.listReadyByOwner(userId)).filter((r) => r.isStarred);
+      return records.map(toFileItem);
+    },
+
+    async setFileStarred(
+      userId: string,
+      fileId: string,
+      isStarred: boolean,
+    ): Promise<{ file: FileItem }> {
+      if (!fileRepo.setStarred) {
+        throw new AppError(501, 'NOT_IMPLEMENTED', 'Starred files not supported');
+      }
+      const updated = await fileRepo.setStarred(fileId, userId, isStarred);
+      if (!updated) {
+        throw new AppError(404, 'FILE_NOT_FOUND', 'File not found');
+      }
+      return { file: toFileItem(updated) };
+    },
   };
 }
 

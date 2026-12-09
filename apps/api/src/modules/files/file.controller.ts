@@ -141,5 +141,28 @@ export function createFileController(fileService: FileService) {
         next(err);
       }
     },
+
+    async listStarred(req: Request, res: Response, next: NextFunction): Promise<void> {
+      try {
+        const files = await fileService.listStarredFiles(getUserId(req));
+        res.status(200).json({ files });
+      } catch (err) {
+        next(err);
+      }
+    },
+
+    async setStarred(req: Request, res: Response, next: NextFunction): Promise<void> {
+      try {
+        const { isStarred } = req.body as { isStarred: boolean };
+        const result = await fileService.setFileStarred(
+          getUserId(req),
+          req.params.id as string,
+          isStarred,
+        );
+        res.status(200).json(result);
+      } catch (err) {
+        next(err);
+      }
+    },
   };
 }
