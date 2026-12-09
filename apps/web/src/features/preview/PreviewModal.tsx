@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { DownloadButton } from '@/features/files/DownloadButton';
 import { presignPreviewRequest } from '@/features/files/files.api';
 import { formatBytes } from '@/lib/format';
+import { AudioPreview } from './AudioPreview';
 import { VideoPreview } from './VideoPreview';
 
 interface PreviewModalProps {
@@ -37,6 +38,7 @@ export function PreviewModal({ file, onClose }: PreviewModalProps) {
 
   const isImage = file?.mimeType.toLowerCase().startsWith('image/') ?? false;
   const isVideo = file?.mimeType.toLowerCase().startsWith('video/') ?? false;
+  const isAudio = file?.mimeType.toLowerCase().startsWith('audio/') ?? false;
   const isPdf = file?.mimeType.toLowerCase() === 'application/pdf';
   const isText = file ? isTextPreviewable(file.mimeType) : false;
 
@@ -168,6 +170,8 @@ export function PreviewModal({ file, onClose }: PreviewModalProps) {
             />
           ) : isVideo && previewUrl ? (
             <VideoPreview src={previewUrl} title={file?.name ?? 'Video preview'} />
+          ) : isAudio && previewUrl ? (
+            <AudioPreview src={previewUrl} title={file?.name ?? 'Audio preview'} />
           ) : isPdf && previewUrl ? (
             <iframe
               src={previewUrl}
