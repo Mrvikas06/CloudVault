@@ -6,6 +6,10 @@ import { validateRequest } from '../../middleware/validate.js';
 import { drizzleActivityRepository } from '../activity/activity.repository.js';
 import { createActivityService } from '../activity/activity.service.js';
 import { drizzleFileRepository } from '../files/file.repository.js';
+import { drizzleQuotaRepository } from '../quota/quota.repository.js';
+import { createQuotaService } from '../quota/quota.service.js';
+import { s3StorageService } from '../storage/storage.service.js';
+import { drizzleUserRepository } from '../users/user.repository.js';
 import { createFolderController } from './folder.controller.js';
 import { drizzleFolderRepository } from './folder.repository.js';
 import { createFolderService } from './folder.service.js';
@@ -18,11 +22,20 @@ const contentsQuerySchema = z.object({
   folderId: z.string().uuid().optional(),
 });
 
+const copyFolderSchema = z.object({
+  targetParentId: z.string().uuid().nullable().optional(),
+});
+
 export function createFolderRouter(
   folderService = createFolderService({
     folderRepo: drizzleFolderRepository,
     fileRepo: drizzleFileRepository,
     activityService: createActivityService({ activityRepo: drizzleActivityRepository }),
+    storage: s3StorageService,
+    quotaService: createQuotaService({
+      quotaRepo: drizzleQuotaRepository,
+      userRepo: drizzleUserRepository,
+    }),
   }),
 ): Router {
   const router = Router();
@@ -40,6 +53,11 @@ export function createFolderRouter(
   router.get('/:id/path', validateRequest({ params: folderIdParamsSchema }), controller.getPath);
   router.post('/', validateRequest({ body: createFolderSchema }), controller.create);
   router.post('/move', validateRequest({ body: moveItemsSchema }), controller.move);
+  router.post(
+    '/:id/copy',
+    validateRequest({ params: folderIdParamsSchema, body: copyFolderSchema }),
+    controller.copy,
+  );
   router.patch(
     '/:id/rename',
     validateRequest({ params: folderIdParamsSchema, body: renameItemSchema }),

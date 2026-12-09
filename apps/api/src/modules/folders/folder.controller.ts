@@ -78,5 +78,19 @@ export function createFolderController(folderService: FolderService) {
         next(err);
       }
     },
+
+    async copy(req: Request, res: Response, next: NextFunction): Promise<void> {
+      try {
+        const body = (req.body ?? {}) as { targetParentId?: string | null };
+        const result = await folderService.copyFolder(
+          getUserId(req),
+          req.params.id as string,
+          body.targetParentId,
+        );
+        res.status(201).json(result);
+      } catch (err) {
+        next(err);
+      }
+    },
   };
 }

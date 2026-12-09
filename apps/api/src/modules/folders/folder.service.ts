@@ -9,15 +9,26 @@ import {
 import { AppError } from '../../middleware/error-handler.js';
 import { type ActivityService } from '../activity/activity.service.js';
 import { type FileRepository, toFileItem } from '../files/file.repository.js';
+import { type QuotaService } from '../quota/quota.service.js';
+import { buildSafeStorageKey } from '../storage/storage-key.js';
+import { type StorageService } from '../storage/storage.service.js';
 import { type FolderRepository, toFolderItem } from './folder.repository.js';
 
 export interface FolderServiceDeps {
   folderRepo: FolderRepository;
   fileRepo: FileRepository;
   activityService?: ActivityService;
+  storage?: StorageService;
+  quotaService?: QuotaService;
 }
 
-export function createFolderService({ folderRepo, fileRepo, activityService }: FolderServiceDeps) {
+export function createFolderService({
+  folderRepo,
+  fileRepo,
+  activityService,
+  storage,
+  quotaService,
+}: FolderServiceDeps) {
   async function getBreadcrumbs(
     userId: string,
     folderId: string | null,
@@ -206,6 +217,107 @@ export function createFolderService({ folderRepo, fileRepo, activityService }: F
       }
 
       return { movedCount: input.fileIds.length + input.folderIds.length };
+    },
+
+    async copyFolder(
+      userId: string,
+      folderId: string,
+      targetParentId?: string | null,
+    ): Promise<{ folder: FolderItem; copiedFiles: number; copiedFolders: number }> {
+      const source = await folderRepo.findByIdForOwner(folderId, userId);
+      if (!source) {
+        throw new AppError(404, 'FOLDER_NOT_FOUND', 'Folder not found');
+      }
+
+      const destParentId =
+        targetParentId !== undefined ? targetParentId : (source.parentId ?? null);
+      if (destParentId !== null) {
+        if (destParentId === folderId) {
+          throw new AppError(400, 'FOLDER_CYCLE', 'Cannot copy a folder into itself');
+        }
+        const target = await folderRepo.findByIdForOwner(destParentId, userId);
+        if (!target) {
+          throw new AppError(404, 'FOLDER_NOT_FOUND', 'Target parent folder not found');
+        }
+        let cursor: string | null = destParentId;
+        const visited = new Set<string>();
+        while (cursor !== null && !visited.has(cursor)) {
+          visited.add(cursor);
+          if (cursor === folderId) {
+            throw new AppError(400, 'FOLDER_CYCLE', 'Cannot copy a folder into its own subfolder');
+          }
+          const node = await folderRepo.findByIdForOwner(cursor, userId);
+          cursor = node?.parentId ?? null;
+        }
+      }
+
+      // Sum total bytes across subtree for quota enforcement
+      async function computeSubtreeBytes(currentFolderId: string): Promise<number> {
+        const directFiles = await fileRepo.listReadyByOwnerInFolder(userId, currentFolderId);
+        let total = directFiles.reduce((sum, f) => sum + f.sizeBytes, 0);
+        const children = await folderRepo.listByParent(userId, currentFolderId);
+        for (const child of children) {
+          total += await computeSubtreeBytes(child.id);
+        }
+        return total;
+      }
+
+      const totalBytes = await computeSubtreeBytes(folderId);
+      if (totalBytes > 0 && quotaService) {
+        await quotaService.assertQuotaAvailable(userId, totalBytes);
+      }
+
+      let copiedFiles = 0;
+      let copiedFolders = 0;
+
+      async function copyRecursive(
+        srcFolderId: string,
+        newParentId: string | null,
+        overrideName?: string,
+      ): Promise<FolderItem> {
+        const src = await folderRepo.findByIdForOwner(srcFolderId, userId);
+        if (!src) {
+          throw new AppError(404, 'FOLDER_NOT_FOUND', 'Folder not found');
+        }
+        const createdFolder = await folderRepo.create({
+          ownerId: userId,
+          parentId: newParentId,
+          name: overrideName ?? src.name,
+        });
+        copiedFolders += 1;
+
+        const childFiles = await fileRepo.listReadyByOwnerInFolder(userId, srcFolderId);
+        for (const file of childFiles) {
+          const destKey = buildSafeStorageKey(userId, file.name);
+          if (storage?.copyObject) {
+            await storage.copyObject(file.storageKey, destKey);
+          }
+          const createdFile = await fileRepo.create({
+            ownerId: userId,
+            folderId: createdFolder.id,
+            name: file.name,
+            storageKey: destKey,
+            mimeType: file.mimeType,
+            sizeBytes: file.sizeBytes,
+          });
+          await fileRepo.markReady(createdFile.id, file.sizeBytes);
+          copiedFiles += 1;
+        }
+
+        const childFolders = await folderRepo.listByParent(userId, srcFolderId);
+        for (const child of childFolders) {
+          await copyRecursive(child.id, createdFolder.id);
+        }
+
+        return toFolderItem(createdFolder);
+      }
+
+      const copiedRoot = await copyRecursive(folderId, destParentId, `${source.name} (copy)`);
+      if (totalBytes > 0 && quotaService) {
+        await quotaService.getUsage(userId);
+      }
+
+      return { folder: copiedRoot, copiedFiles, copiedFolders };
     },
   };
 }
