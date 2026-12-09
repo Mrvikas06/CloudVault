@@ -47,4 +47,8 @@ export const config = {
     from: env.SMTP_FROM,
     appBaseUrl: env.APP_BASE_URL,
   },
+  storage: {
+    driver: env.STORAGE_DRIVER,
+    localDir: env.STORAGE_LOCAL_DIR,
+  },
 } as const;

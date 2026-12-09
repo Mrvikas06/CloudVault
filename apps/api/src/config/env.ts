@@ -1,5 +1,9 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
+import path from 'node:path';
 import { z } from 'zod';
+
+dotenv.config({ path: path.resolve(process.cwd(), '../../.env') });
+dotenv.config();
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -46,6 +50,8 @@ const envSchema = z.object({
   SMTP_PASS: z.string().optional(),
   SMTP_FROM: z.string().email().default('noreply@cloudvault.local'),
   APP_BASE_URL: z.string().url().default('http://localhost:5173'),
+  STORAGE_DRIVER: z.enum(['s3', 'local']).default('s3'),
+  STORAGE_LOCAL_DIR: z.string().min(1).default('./storage'),
 });
 
 export function loadEnv(raw: NodeJS.ProcessEnv = process.env) {

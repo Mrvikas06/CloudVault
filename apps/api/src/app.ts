@@ -19,6 +19,7 @@ import { quotaRouter as defaultQuotaRouter } from './modules/quota/quota.routes.
 import { searchRouter as defaultSearchRouter } from './modules/search/search.routes.js';
 import { securityRouter as defaultSecurityRouter } from './modules/security/security.routes.js';
 import { shareRouter as defaultShareRouter } from './modules/shares/share.routes.js';
+import { localStorageRouter } from './modules/storage/local-storage.routes.js';
 import { tagRouter as defaultTagRouter } from './modules/tags/tag.routes.js';
 import { trashRouter as defaultTrashRouter } from './modules/trash/trash.routes.js';
 import { versionRouter as defaultVersionRouter } from './modules/versions/version.routes.js';
@@ -85,7 +86,7 @@ export function createApp(deps: AppDependencies = {}): Express {
         callback(new AppError(403, 'CORS_ORIGIN_FORBIDDEN', 'Origin not allowed by CORS policy'));
       },
       credentials: true,
-      methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization'],
       maxAge: 600,
     }),
@@ -108,6 +109,7 @@ export function createApp(deps: AppDependencies = {}): Express {
   app.use('/api/search', deps.searchRouter ?? defaultSearchRouter);
   app.use('/api/security', deps.securityRouter ?? defaultSecurityRouter);
   app.use('/api/shares', deps.shareRouter ?? defaultShareRouter);
+  app.use('/api/storage', localStorageRouter);
   app.use('/api/tags', deps.tagRouter ?? defaultTagRouter);
   app.use('/api/trash', deps.trashRouter ?? defaultTrashRouter);
   app.use('/api/versions', deps.versionRouter ?? defaultVersionRouter);

@@ -13,6 +13,7 @@ import {
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { config } from '../../config/index.js';
+import { localStorageService } from './local.storage.js';
 import { s3Client, s3PresignClient } from './s3.client.js';
 
 export interface PresignUploadParams {
@@ -80,7 +81,7 @@ export interface StorageService {
 
 const DEFAULT_EXPIRY_SECONDS = 15 * 60;
 
-export const s3StorageService: StorageService = {
+const s3Driver: StorageService = {
   async getPresignedUploadUrl({ key, contentType, contentLength, expiresInSeconds }) {
     const command = new PutObjectCommand({
       Bucket: config.s3.bucket,
@@ -269,3 +270,6 @@ export const s3StorageService: StorageService = {
     );
   },
 };
+
+export const s3StorageService: StorageService =
+  config.storage.driver === 'local' ? localStorageService : s3Driver;
