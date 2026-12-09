@@ -26,6 +26,7 @@ import { drizzleUserRepository } from '../users/user.repository.js';
 import { createFileController } from './file.controller.js';
 import { drizzleFileRepository } from './file.repository.js';
 import { createFileService } from './file.service.js';
+import { createZipService, type ZipService } from './zip.service.js';
 
 const fileIdParamsSchema = z.object({
   id: z.string().uuid(),
@@ -38,6 +39,16 @@ const starFileSchema = z.object({
 const colorLabelBodySchema = z.object({
   colorLabel: colorLabelSchema,
 });
+
+const zipDownloadSchema = z
+  .object({
+    fileIds: z.array(z.string().uuid()).optional(),
+    folderIds: z.array(z.string().uuid()).optional(),
+  })
+  .refine(
+    (d) => (d.fileIds?.length ?? 0) + (d.folderIds?.length ?? 0) > 0,
+    'At least one file or folder is required',
+  );
 
 const copyFileSchema = z.object({
   folderId: z.string().uuid().nullable().optional(),
@@ -60,9 +71,14 @@ export function createFileRouter(
     activityService: createActivityService({ activityRepo: drizzleActivityRepository }),
   }),
   rateLimitOptions?: AuthRateLimitOptions,
+  zipService: ZipService = createZipService({
+    fileRepo: drizzleFileRepository,
+    folderRepo: drizzleFolderRepository,
+    storage: s3StorageService,
+  }),
 ): Router {
   const router = Router();
-  const controller = createFileController(fileService);
+  const controller = createFileController(fileService, zipService);
   const uploadRateLimiter = createUploadAbuseRateLimiter(rateLimitOptions);
 
   router.use(requireAuth);
@@ -75,6 +91,7 @@ export function createFileRouter(
     validateRequest({ body: checkDuplicatesSchema }),
     controller.checkDuplicates,
   );
+  router.post('/zip', validateRequest({ body: zipDownloadSchema }), controller.downloadZip);
   router.post(
     '/presign',
     uploadRateLimiter,

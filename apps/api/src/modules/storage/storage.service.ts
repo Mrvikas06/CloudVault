@@ -1,3 +1,4 @@
+import { type Readable } from 'node:stream';
 import {
   AbortMultipartUploadCommand,
   CompleteMultipartUploadCommand,
@@ -53,6 +54,7 @@ export interface StorageService {
     expiresInSeconds?: number;
   }): Promise<string>;
   headObject(key: string): Promise<ObjectMetadata | null>;
+  getObjectStream?(key: string): Promise<Readable>;
   getObjectBuffer?(key: string, maxBytes?: number): Promise<Buffer>;
   putObjectBuffer?(params: { key: string; body: Buffer; contentType: string }): Promise<void>;
   copyObject?(sourceKey: string, destKey: string): Promise<void>;
@@ -136,6 +138,19 @@ export const s3StorageService: StorageService = {
       }
       throw err;
     }
+  },
+
+  async getObjectStream(key) {
+    const response = await s3Client.send(
+      new GetObjectCommand({
+        Bucket: config.s3.bucket,
+        Key: key,
+      }),
+    );
+    if (!response.Body) {
+      throw new Error(`Empty object body for ${key}`);
+    }
+    return response.Body as Readable;
   },
 
   async getObjectBuffer(key, maxBytes) {
