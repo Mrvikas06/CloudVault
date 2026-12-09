@@ -56,6 +56,7 @@ export function createFileRouter(
 
   router.get('/', controller.list);
   router.get('/starred', controller.listStarred);
+  router.get('/recent', controller.listRecent);
   router.post(
     '/presign',
     uploadRateLimiter,

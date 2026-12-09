@@ -18,6 +18,7 @@ export interface FileRepository {
   listReadyByOwner(ownerId: string): Promise<FileRecord[]>;
   listReadyByOwnerInFolder(ownerId: string, folderId: string | null): Promise<FileRecord[]>;
   listStarred?(ownerId: string): Promise<FileRecord[]>;
+  listRecent?(ownerId: string, limit: number): Promise<FileRecord[]>;
   setStarred?(id: string, ownerId: string, isStarred: boolean): Promise<FileRecord | null>;
   markReady(id: string, actualSizeBytes: number): Promise<FileRecord>;
   markFailed(id: string): Promise<void>;
@@ -102,6 +103,15 @@ export const drizzleFileRepository: FileRepository = {
       .limit(200);
   },
 
+  async listRecent(ownerId, limit) {
+    return db
+      .select()
+      .from(files)
+      .where(and(eq(files.ownerId, ownerId), eq(files.status, 'ready'), eq(files.isDeleted, false)))
+      .orderBy(desc(files.updatedAt))
+      .limit(limit);
+  },
+
   async setStarred(id, ownerId, isStarred) {
     const [row] = await db
       .update(files)
@@ -142,6 +152,15 @@ export const drizzleFileRepository: FileRepository = {
       )
       .orderBy(desc(files.updatedAt))
       .limit(200);
+  },
+
+  async listRecent(ownerId, limit) {
+    return db
+      .select()
+      .from(files)
+      .where(and(eq(files.ownerId, ownerId), eq(files.status, 'ready'), eq(files.isDeleted, false)))
+      .orderBy(desc(files.updatedAt))
+      .limit(limit);
   },
 
   async setStarred(id, ownerId, isStarred) {

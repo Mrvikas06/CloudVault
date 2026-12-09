@@ -151,6 +151,17 @@ export function createFileController(fileService: FileService) {
       }
     },
 
+    async listRecent(req: Request, res: Response, next: NextFunction): Promise<void> {
+      try {
+        const rawLimit = typeof req.query.limit === 'string' ? Number(req.query.limit) : undefined;
+        const limit = rawLimit && Number.isFinite(rawLimit) ? rawLimit : 30;
+        const files = await fileService.listRecentFiles(getUserId(req), limit);
+        res.status(200).json({ files });
+      } catch (err) {
+        next(err);
+      }
+    },
+
     async setStarred(req: Request, res: Response, next: NextFunction): Promise<void> {
       try {
         const { isStarred } = req.body as { isStarred: boolean };

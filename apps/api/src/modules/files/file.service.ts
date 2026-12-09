@@ -330,6 +330,17 @@ export function createFileService({
       return records.map(toFileItem);
     },
 
+    async listRecentFiles(userId: string, limit = 30): Promise<FileItem[]> {
+      const clamped = Math.max(1, Math.min(100, limit));
+      const records = fileRepo.listRecent
+        ? await fileRepo.listRecent(userId, clamped)
+        : (await fileRepo.listReadyByOwner(userId))
+            .slice()
+            .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
+            .slice(0, clamped);
+      return records.map(toFileItem);
+    },
+
     async setFileStarred(
       userId: string,
       fileId: string,
