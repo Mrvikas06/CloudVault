@@ -27,6 +27,7 @@ import {
   SearchFiltersBar,
 } from '@/features/search/SearchFiltersBar';
 import { ActivityPage } from '@/features/activity/ActivityPage';
+import { StarredPage } from '@/features/files/StarredPage';
 import { ManageLinksPage } from '@/features/shares/ManageLinksPage';
 import { ShareDialog, type ShareTarget } from '@/features/shares/ShareDialog';
 import { softDeleteRequest } from '@/features/trash/trash.api';
@@ -215,6 +216,10 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
 
   if (section === 'shared') {
     return <ManageLinksPage searchQuery={searchQuery} />;
+  }
+
+  if (section === 'starred') {
+    return <StarredPage searchQuery={searchQuery} />;
   }
 
   if (section === 'trash') {

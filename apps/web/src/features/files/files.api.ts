@@ -83,6 +83,20 @@ export function getFileThumbnailRequest(fileId: string): Promise<{ url: string |
   return apiFetch<{ url: string | null }>(`/files/${fileId}/thumbnail`);
 }
 
+export function listStarredFilesRequest(): Promise<{ files: FileItem[] }> {
+  return apiFetch<{ files: FileItem[] }>('/files/starred');
+}
+
+export function toggleStarFileRequest(
+  fileId: string,
+  isStarred: boolean,
+): Promise<{ file: FileItem }> {
+  return apiFetch<{ file: FileItem }>(`/files/${fileId}/star`, {
+    method: 'PATCH',
+    body: JSON.stringify({ isStarred }),
+  });
+}
+
 export interface UploadProgressCallbacks {
   onProgress: (loadedBytes: number) => void;
   signal: AbortSignal;
