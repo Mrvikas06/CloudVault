@@ -71,3 +71,12 @@ export const apiKeys = pgTable(
   },
   (table) => [index('api_keys_user_idx').on(table.userId)],
 );
+
+export const userAccountControls = pgTable('user_account_controls', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  isAdmin: boolean('is_admin').notNull().default(false),
+  isSuspended: boolean('is_suspended').notNull().default(false),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});

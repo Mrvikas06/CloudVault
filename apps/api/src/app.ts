@@ -8,6 +8,7 @@ import { sanitizeInputs } from './middleware/sanitize.js';
 import { docsRouter } from './docs/docs.routes.js';
 import { queueDashboardRouter as defaultQueueDashboardRouter } from './jobs/queue-dashboard.routes.js';
 import { activityRouter as defaultActivityRouter } from './modules/activity/activity.routes.js';
+import { adminRouter as defaultAdminRouter } from './modules/admin/admin.routes.js';
 import { authRouter as defaultAuthRouter } from './modules/auth/auth.routes.js';
 import { collaborationRouter as defaultCollaborationRouter } from './modules/collaboration/collaboration.routes.js';
 import { fileRouter as defaultFileRouter } from './modules/files/file.routes.js';
@@ -25,6 +26,7 @@ import { workspaceRouter as defaultWorkspaceRouter } from './modules/workspaces/
 
 export interface AppDependencies {
   activityRouter?: Router;
+  adminRouter?: Router;
   authRouter?: Router;
   collaborationRouter?: Router;
   fileRouter?: Router;
@@ -95,6 +97,7 @@ export function createApp(deps: AppDependencies = {}): Express {
   app.use('/api/health', healthRouter);
   app.use('/api/docs', docsRouter);
   app.use('/api/activity', deps.activityRouter ?? defaultActivityRouter);
+  app.use('/api/admin', deps.adminRouter ?? defaultAdminRouter);
   app.use('/api/auth', deps.authRouter ?? defaultAuthRouter);
   app.use('/api/collaboration', deps.collaborationRouter ?? defaultCollaborationRouter);
   app.use('/api/files', deps.fileRouter ?? defaultFileRouter);
