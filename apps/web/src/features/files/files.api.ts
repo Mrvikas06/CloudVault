@@ -87,6 +87,10 @@ export function listStarredFilesRequest(): Promise<{ files: FileItem[] }> {
   return apiFetch<{ files: FileItem[] }>('/files/starred');
 }
 
+export function listRecentFilesRequest(limit = 30): Promise<{ files: FileItem[] }> {
+  return apiFetch<{ files: FileItem[] }>(`/files/recent?limit=${limit}`);
+}
+
 export function toggleStarFileRequest(
   fileId: string,
   isStarred: boolean,
