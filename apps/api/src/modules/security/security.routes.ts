@@ -281,6 +281,16 @@ export function createSecurityRouter(
     }
   });
 
+  router.delete('/account', requireAuth, async (req, res, next) => {
+    try {
+      const result = await lifecycleService.deleteAccount(req.user!.id);
+      res.clearCookie('cv_refresh_token');
+      res.status(200).json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
+
   return router;
 }
 
