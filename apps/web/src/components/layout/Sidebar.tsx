@@ -11,6 +11,7 @@ import {
   Shield,
   Star,
   Trash2,
+  Users,
   X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -22,7 +23,15 @@ import { cn } from '@/lib/utils';
 import { useDriveStore } from '@/stores/drive.store';
 
 export type NavSection =
-  'drive' | 'shared' | 'starred' | 'recent' | 'activity' | 'analytics' | 'security' | 'trash';
+  | 'drive'
+  | 'shared'
+  | 'shared-with-me'
+  | 'starred'
+  | 'recent'
+  | 'activity'
+  | 'analytics'
+  | 'security'
+  | 'trash';
 
 export const NAV_ITEMS: Array<{
   id: NavSection;
@@ -31,6 +40,7 @@ export const NAV_ITEMS: Array<{
 }> = [
   { id: 'drive', label: 'My Drive', icon: FolderOpen },
   { id: 'shared', label: 'Shared links', icon: Share2 },
+  { id: 'shared-with-me', label: 'Shared with me', icon: Users },
   { id: 'starred', label: 'Starred', icon: Star },
   { id: 'recent', label: 'Recent', icon: Clock },
   { id: 'activity', label: 'Activity', icon: Activity },
