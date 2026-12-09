@@ -9,6 +9,7 @@ import { docsRouter } from './docs/docs.routes.js';
 import { queueDashboardRouter as defaultQueueDashboardRouter } from './jobs/queue-dashboard.routes.js';
 import { activityRouter as defaultActivityRouter } from './modules/activity/activity.routes.js';
 import { authRouter as defaultAuthRouter } from './modules/auth/auth.routes.js';
+import { collaborationRouter as defaultCollaborationRouter } from './modules/collaboration/collaboration.routes.js';
 import { fileRouter as defaultFileRouter } from './modules/files/file.routes.js';
 import { folderRouter as defaultFolderRouter } from './modules/folders/folder.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
@@ -24,6 +25,7 @@ import { workspaceRouter as defaultWorkspaceRouter } from './modules/workspaces/
 export interface AppDependencies {
   activityRouter?: Router;
   authRouter?: Router;
+  collaborationRouter?: Router;
   fileRouter?: Router;
   folderRouter?: Router;
   jobsRouter?: Router;
@@ -92,6 +94,7 @@ export function createApp(deps: AppDependencies = {}): Express {
   app.use('/api/docs', docsRouter);
   app.use('/api/activity', deps.activityRouter ?? defaultActivityRouter);
   app.use('/api/auth', deps.authRouter ?? defaultAuthRouter);
+  app.use('/api/collaboration', deps.collaborationRouter ?? defaultCollaborationRouter);
   app.use('/api/files', deps.fileRouter ?? defaultFileRouter);
   app.use('/api/folders', deps.folderRouter ?? defaultFolderRouter);
   app.use('/api/jobs', deps.jobsRouter ?? defaultQueueDashboardRouter);
