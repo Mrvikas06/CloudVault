@@ -15,6 +15,7 @@ import { healthRouter } from './modules/health/health.routes.js';
 import { quotaRouter as defaultQuotaRouter } from './modules/quota/quota.routes.js';
 import { searchRouter as defaultSearchRouter } from './modules/search/search.routes.js';
 import { shareRouter as defaultShareRouter } from './modules/shares/share.routes.js';
+import { tagRouter as defaultTagRouter } from './modules/tags/tag.routes.js';
 import { trashRouter as defaultTrashRouter } from './modules/trash/trash.routes.js';
 import { versionRouter as defaultVersionRouter } from './modules/versions/version.routes.js';
 
@@ -27,6 +28,7 @@ export interface AppDependencies {
   quotaRouter?: Router;
   searchRouter?: Router;
   shareRouter?: Router;
+  tagRouter?: Router;
   trashRouter?: Router;
   versionRouter?: Router;
 }
@@ -92,6 +94,7 @@ export function createApp(deps: AppDependencies = {}): Express {
   app.use('/api/quota', deps.quotaRouter ?? defaultQuotaRouter);
   app.use('/api/search', deps.searchRouter ?? defaultSearchRouter);
   app.use('/api/shares', deps.shareRouter ?? defaultShareRouter);
+  app.use('/api/tags', deps.tagRouter ?? defaultTagRouter);
   app.use('/api/trash', deps.trashRouter ?? defaultTrashRouter);
   app.use('/api/versions', deps.versionRouter ?? defaultVersionRouter);
 
