@@ -21,6 +21,7 @@ export interface FileRepository {
   listStarred?(ownerId: string): Promise<FileRecord[]>;
   listRecent?(ownerId: string, limit: number): Promise<FileRecord[]>;
   setStarred?(id: string, ownerId: string, isStarred: boolean): Promise<FileRecord | null>;
+  setColorLabel?(id: string, ownerId: string, colorLabel: string): Promise<FileRecord | null>;
   markReady(id: string, actualSizeBytes: number): Promise<FileRecord>;
   markFailed(id: string): Promise<void>;
   updateThumbnailKey?(id: string, thumbnailKey: string): Promise<void>;
@@ -58,6 +59,7 @@ export function toFileItem(record: FileRecord): FileItem {
     scanStatus: record.scanStatus,
     isQuarantined: record.isQuarantined,
     isStarred: record.isStarred,
+    colorLabel: record.colorLabel,
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),
   };
@@ -136,6 +138,15 @@ export const drizzleFileRepository: FileRepository = {
     return row ?? null;
   },
 
+  async setColorLabel(id, ownerId, colorLabel) {
+    const [row] = await db
+      .update(files)
+      .set({ colorLabel, updatedAt: new Date() })
+      .where(and(eq(files.id, id), eq(files.ownerId, ownerId), eq(files.isDeleted, false)))
+      .returning();
+    return row ?? null;
+  },
+
   async listReadyByOwnerInFolder(ownerId, folderId) {
     const folderCond = folderId === null ? isNull(files.folderId) : eq(files.folderId, folderId);
     return db
@@ -182,6 +193,15 @@ export const drizzleFileRepository: FileRepository = {
     const [row] = await db
       .update(files)
       .set({ isStarred, updatedAt: new Date() })
+      .where(and(eq(files.id, id), eq(files.ownerId, ownerId), eq(files.isDeleted, false)))
+      .returning();
+    return row ?? null;
+  },
+
+  async setColorLabel(id, ownerId, colorLabel) {
+    const [row] = await db
+      .update(files)
+      .set({ colorLabel, updatedAt: new Date() })
       .where(and(eq(files.id, id), eq(files.ownerId, ownerId), eq(files.isDeleted, false)))
       .returning();
     return row ?? null;

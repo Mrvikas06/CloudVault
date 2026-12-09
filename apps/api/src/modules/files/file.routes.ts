@@ -1,4 +1,5 @@
 import {
+  colorLabelSchema,
   confirmUploadSchema,
   multipartAbortSchema,
   multipartCompleteSchema,
@@ -32,6 +33,10 @@ const fileIdParamsSchema = z.object({
 
 const starFileSchema = z.object({
   isStarred: z.boolean(),
+});
+
+const colorLabelBodySchema = z.object({
+  colorLabel: colorLabelSchema,
 });
 
 const copyFileSchema = z.object({
@@ -122,6 +127,11 @@ export function createFileRouter(
     '/:id/star',
     validateRequest({ params: fileIdParamsSchema, body: starFileSchema }),
     controller.setStarred,
+  );
+  router.patch(
+    '/:id/label',
+    validateRequest({ params: fileIdParamsSchema, body: colorLabelBodySchema }),
+    controller.setColorLabel,
   );
   router.post(
     '/:id/copy',

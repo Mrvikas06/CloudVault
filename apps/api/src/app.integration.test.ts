@@ -168,6 +168,7 @@ function createIntegrationApp() {
         scanStatus: 'pending',
         isQuarantined: false,
         isStarred: false,
+        colorLabel: 'none',
         isDeleted: false,
         deletedAt: null,
         createdAt: new Date(),

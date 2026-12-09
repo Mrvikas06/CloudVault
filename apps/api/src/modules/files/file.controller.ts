@@ -176,6 +176,20 @@ export function createFileController(fileService: FileService) {
       }
     },
 
+    async setColorLabel(req: Request, res: Response, next: NextFunction): Promise<void> {
+      try {
+        const { colorLabel } = req.body as { colorLabel: string };
+        const result = await fileService.setFileColorLabel(
+          getUserId(req),
+          req.params.id as string,
+          colorLabel,
+        );
+        res.status(200).json(result);
+      } catch (err) {
+        next(err);
+      }
+    },
+
     async duplicate(req: Request, res: Response, next: NextFunction): Promise<void> {
       try {
         const body = (req.body ?? {}) as { folderId?: string | null };

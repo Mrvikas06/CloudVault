@@ -90,6 +90,7 @@ function createMockContext() {
         scanStatus: 'pending',
         isQuarantined: false,
         isStarred: false,
+        colorLabel: 'none',
         isDeleted: false,
         deletedAt: null,
         createdAt: now,

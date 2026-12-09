@@ -16,6 +16,7 @@ export const fileItemSchema = z.object({
   scanStatus: fileScanStatusSchema.optional(),
   isQuarantined: z.boolean().optional(),
   isStarred: z.boolean().optional(),
+  colorLabel: z.string().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

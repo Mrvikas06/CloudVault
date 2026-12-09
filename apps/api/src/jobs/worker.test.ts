@@ -41,6 +41,7 @@ function createMockFileRecord(overrides: Partial<FileRecord> = {}): FileRecord {
     scanStatus: 'pending',
     isQuarantined: false,
     isStarred: false,
+    colorLabel: 'none',
     isDeleted: false,
     deletedAt: null,
     createdAt: new Date(),

@@ -364,6 +364,21 @@ export function createFileService({
       return { file: toFileItem(updated) };
     },
 
+    async setFileColorLabel(
+      userId: string,
+      fileId: string,
+      colorLabel: string,
+    ): Promise<{ file: FileItem }> {
+      if (!fileRepo.setColorLabel) {
+        throw new AppError(501, 'NOT_IMPLEMENTED', 'Color labels not supported');
+      }
+      const updated = await fileRepo.setColorLabel(fileId, userId, colorLabel);
+      if (!updated) {
+        throw new AppError(404, 'FILE_NOT_FOUND', 'File not found');
+      }
+      return { file: toFileItem(updated) };
+    },
+
     async duplicateFile(
       userId: string,
       fileId: string,
