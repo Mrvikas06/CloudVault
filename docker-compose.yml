@@ -92,6 +92,8 @@ services:
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
       CLAMAV_HOST: clamav
       CLAMAV_PORT: 3310
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
     ports:
       - '4000:4000'
     healthcheck:
@@ -134,6 +136,14 @@ services:
       timeout: 10s
       retries: 5
       start_period: 120s
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: cloudvault-mailpit
+    restart: unless-stopped
+    ports:
+      - '1025:1025'
+      - '8025:8025'
 
 volumes:
   pgdata:
