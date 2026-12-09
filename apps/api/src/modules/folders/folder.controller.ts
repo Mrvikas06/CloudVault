@@ -1,6 +1,7 @@
 import type { CreateFolderInput, MoveItemsInput, RenameItemInput } from '@cloudvault/shared';
 import type { NextFunction, Request, Response } from 'express';
 import { AppError } from '../../middleware/error-handler.js';
+import type { ZipService } from '../files/zip.service.js';
 import type { FolderService } from './folder.service.js';
 
 function getUserId(req: Request): string {
@@ -10,7 +11,7 @@ function getUserId(req: Request): string {
   return req.user.id;
 }
 
-export function createFolderController(folderService: FolderService) {
+export function createFolderController(folderService: FolderService, zipService?: ZipService) {
   return {
     async listTree(req: Request, res: Response, next: NextFunction): Promise<void> {
       try {
@@ -88,6 +89,24 @@ export function createFolderController(folderService: FolderService) {
           body.targetParentId,
         );
         res.status(201).json(result);
+      } catch (err) {
+        next(err);
+      }
+    },
+
+    async downloadZip(req: Request, res: Response, next: NextFunction): Promise<void> {
+      try {
+        if (!zipService) {
+          throw new AppError(501, 'NOT_IMPLEMENTED', 'Folder zip streaming not configured');
+        }
+        const folderId = req.params.id as string;
+        const entries = await zipService.collectEntriesForItems(getUserId(req), {
+          folderIds: [folderId],
+        });
+
+        res.setHeader('Content-Type', 'application/zip');
+        res.setHeader('Content-Disposition', `attachment; filename="folder-${folderId}.zip"`);
+        await zipService.streamZipToWritable(entries, res);
       } catch (err) {
         next(err);
       }

@@ -6,6 +6,7 @@ import { validateRequest } from '../../middleware/validate.js';
 import { drizzleActivityRepository } from '../activity/activity.repository.js';
 import { createActivityService } from '../activity/activity.service.js';
 import { drizzleFileRepository } from '../files/file.repository.js';
+import { createZipService, type ZipService } from '../files/zip.service.js';
 import { drizzleQuotaRepository } from '../quota/quota.repository.js';
 import { createQuotaService } from '../quota/quota.service.js';
 import { s3StorageService } from '../storage/storage.service.js';
@@ -37,9 +38,14 @@ export function createFolderRouter(
       userRepo: drizzleUserRepository,
     }),
   }),
+  zipService: ZipService = createZipService({
+    fileRepo: drizzleFileRepository,
+    folderRepo: drizzleFolderRepository,
+    storage: s3StorageService,
+  }),
 ): Router {
   const router = Router();
-  const controller = createFolderController(folderService);
+  const controller = createFolderController(folderService, zipService);
 
   router.use(requireAuth);
 
@@ -51,6 +57,7 @@ export function createFolderRouter(
     controller.getContents,
   );
   router.get('/:id/path', validateRequest({ params: folderIdParamsSchema }), controller.getPath);
+  router.get('/:id/zip', validateRequest({ params: folderIdParamsSchema }), controller.downloadZip);
   router.post('/', validateRequest({ body: createFolderSchema }), controller.create);
   router.post('/move', validateRequest({ body: moveItemsSchema }), controller.move);
   router.post(

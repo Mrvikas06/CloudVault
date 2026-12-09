@@ -10,6 +10,7 @@ import type {
 import type { NextFunction, Request, Response } from 'express';
 import { AppError } from '../../middleware/error-handler.js';
 import type { FileService } from './file.service.js';
+import type { ZipService } from './zip.service.js';
 
 function getUserId(req: Request): string {
   if (!req.user) {
@@ -18,7 +19,7 @@ function getUserId(req: Request): string {
   return req.user.id;
 }
 
-export function createFileController(fileService: FileService) {
+export function createFileController(fileService: FileService, zipService?: ZipService) {
   return {
     async list(req: Request, res: Response, next: NextFunction): Promise<void> {
       try {
@@ -209,6 +210,25 @@ export function createFileController(fileService: FileService) {
         const { contentHash } = req.body as { contentHash: string };
         const duplicates = await fileService.findDuplicatesByHash(getUserId(req), contentHash);
         res.status(200).json({ duplicates });
+      } catch (err) {
+        next(err);
+      }
+    },
+
+    async downloadZip(req: Request, res: Response, next: NextFunction): Promise<void> {
+      try {
+        if (!zipService) {
+          throw new AppError(501, 'NOT_IMPLEMENTED', 'Zip download not configured');
+        }
+        const { fileIds, folderIds } = req.body as { fileIds?: string[]; folderIds?: string[] };
+        const entries = await zipService.collectEntriesForItems(getUserId(req), {
+          fileIds,
+          folderIds,
+        });
+
+        res.setHeader('Content-Type', 'application/zip');
+        res.setHeader('Content-Disposition', 'attachment; filename="cloudvault-archive.zip"');
+        await zipService.streamZipToWritable(entries, res);
       } catch (err) {
         next(err);
       }
