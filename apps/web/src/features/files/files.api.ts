@@ -101,6 +101,13 @@ export function toggleStarFileRequest(
   });
 }
 
+export function checkDuplicatesRequest(contentHash: string): Promise<{ duplicates: FileItem[] }> {
+  return apiFetch<{ duplicates: FileItem[] }>('/files/duplicates/check', {
+    method: 'POST',
+    body: JSON.stringify({ contentHash }),
+  });
+}
+
 export interface UploadProgressCallbacks {
   onProgress: (loadedBytes: number) => void;
   signal: AbortSignal;
