@@ -1,5 +1,22 @@
 # Changelog
 
+## v2.0.0 (2026-12-09)
+
+### Power Features (Phase 9)
+
+- Starred files, recent files view, file duplication, and recursive folder copy.
+- SHA-256 content hashing on upload with duplicate detection and warning dialog.
+- Full file versioning with quota accounting, history panel, restore, and automatic version limit cleanup.
+- Tags, color labels, streamed zip downloads for files and folders, folder-structure upload, in-app video/audio players, and storage analytics dashboard.
+
+### Collaboration, Accounts & Platform (Phase 10)
+
+- Email service (Mailpit locally, SMTP in production), email verification, password reset, TOTP two-factor authentication with recovery codes, active session management, and Security Settings UI.
+- Team workspaces, email invitations, centralized role hierarchy (`owner`, `editor`, `viewer`), user-to-user sharing, Shared with me view, and file comments.
+- Real-time SSE notifications with notification bell and email digest job.
+- Admin dashboard with platform stats, user suspension/deletion, and per-user quota management.
+- Programmatic API keys, account data export, account deletion with storage cleanup, PWA manifest/service worker, and i18n (`en` / `es`).
+
 ## v1.0.0 (2026-12-08)
 
 ### Features
