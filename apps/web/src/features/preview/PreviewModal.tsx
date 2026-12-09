@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { DownloadButton } from '@/features/files/DownloadButton';
 import { presignPreviewRequest } from '@/features/files/files.api';
 import { formatBytes } from '@/lib/format';
+import { VideoPreview } from './VideoPreview';
 
 interface PreviewModalProps {
   file: FileItem | null;
@@ -35,6 +36,7 @@ export function PreviewModal({ file, onClose }: PreviewModalProps) {
   const [copied, setCopied] = useState(false);
 
   const isImage = file?.mimeType.toLowerCase().startsWith('image/') ?? false;
+  const isVideo = file?.mimeType.toLowerCase().startsWith('video/') ?? false;
   const isPdf = file?.mimeType.toLowerCase() === 'application/pdf';
   const isText = file ? isTextPreviewable(file.mimeType) : false;
 
@@ -164,6 +166,8 @@ export function PreviewModal({ file, onClose }: PreviewModalProps) {
               }
               onClick={() => setZoomed((z) => !z)}
             />
+          ) : isVideo && previewUrl ? (
+            <VideoPreview src={previewUrl} title={file?.name ?? 'Video preview'} />
           ) : isPdf && previewUrl ? (
             <iframe
               src={previewUrl}
