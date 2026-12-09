@@ -25,6 +25,16 @@ export interface FileRepository {
   markFailed(id: string): Promise<void>;
   updateThumbnailKey?(id: string, thumbnailKey: string): Promise<void>;
   updateContentHash?(id: string, contentHash: string): Promise<void>;
+  updateFileContent?(
+    id: string,
+    ownerId: string,
+    data: {
+      storageKey: string;
+      mimeType: string;
+      sizeBytes: number;
+      contentHash?: string | null;
+    },
+  ): Promise<FileRecord | null>;
   findByContentHash?(ownerId: string, contentHash: string): Promise<FileRecord[]>;
   updateScanStatus?(id: string, scanStatus: FileScanStatus, isQuarantined?: boolean): Promise<void>;
   rename(id: string, ownerId: string, name: string): Promise<FileRecord | null>;
@@ -199,6 +209,21 @@ export const drizzleFileRepository: FileRepository = {
 
   async updateContentHash(id, contentHash) {
     await db.update(files).set({ contentHash, updatedAt: new Date() }).where(eq(files.id, id));
+  },
+
+  async updateFileContent(id, ownerId, data) {
+    const [row] = await db
+      .update(files)
+      .set({
+        storageKey: data.storageKey,
+        mimeType: data.mimeType,
+        sizeBytes: data.sizeBytes,
+        contentHash: data.contentHash ?? null,
+        updatedAt: new Date(),
+      })
+      .where(and(eq(files.id, id), eq(files.ownerId, ownerId), eq(files.isDeleted, false)))
+      .returning();
+    return row ?? null;
   },
 
   async findByContentHash(ownerId, contentHash) {
