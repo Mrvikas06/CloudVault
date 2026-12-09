@@ -11,6 +11,10 @@ const EMPTY_COPY: Record<NavSection, { title: string; description: string }> = {
     title: 'No shared items yet',
     description: 'Files and folders shared with you will appear here.',
   },
+  'shared-with-me': {
+    title: 'Nothing shared with you yet',
+    description: 'Items shared directly by teammates will appear here.',
+  },
   starred: {
     title: 'No starred files yet',
     description: 'Star important files for quick access.',

@@ -27,6 +27,7 @@ import {
   SearchFiltersBar,
 } from '@/features/search/SearchFiltersBar';
 import { ActivityPage } from '@/features/activity/ActivityPage';
+import { SharedWithMePage } from '@/features/collaboration/SharedWithMePage';
 import { RecentPage } from '@/features/files/RecentPage';
 import { StarredPage } from '@/features/files/StarredPage';
 import { AnalyticsDashboard } from '@/features/quota/AnalyticsDashboard';
@@ -219,6 +220,10 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
 
   if (section === 'shared') {
     return <ManageLinksPage searchQuery={searchQuery} />;
+  }
+
+  if (section === 'shared-with-me') {
+    return <SharedWithMePage />;
   }
 
   if (section === 'starred') {
