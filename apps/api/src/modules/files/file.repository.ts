@@ -10,6 +10,7 @@ export interface CreateFileInput {
   storageKey: string;
   mimeType: string;
   sizeBytes: number;
+  contentHash?: string | null;
 }
 
 export interface FileRepository {
@@ -23,6 +24,8 @@ export interface FileRepository {
   markReady(id: string, actualSizeBytes: number): Promise<FileRecord>;
   markFailed(id: string): Promise<void>;
   updateThumbnailKey?(id: string, thumbnailKey: string): Promise<void>;
+  updateContentHash?(id: string, contentHash: string): Promise<void>;
+  findByContentHash?(ownerId: string, contentHash: string): Promise<FileRecord[]>;
   updateScanStatus?(id: string, scanStatus: FileScanStatus, isQuarantined?: boolean): Promise<void>;
   rename(id: string, ownerId: string, name: string): Promise<FileRecord | null>;
   moveMany(ids: string[], ownerId: string, targetFolderId: string | null): Promise<void>;
@@ -39,6 +42,7 @@ export function toFileItem(record: FileRecord): FileItem {
     name: record.name,
     mimeType: record.mimeType,
     sizeBytes: record.sizeBytes,
+    contentHash: record.contentHash ?? null,
     thumbnailKey: record.thumbnailKey ?? null,
     status: record.status,
     scanStatus: record.scanStatus,
@@ -60,6 +64,7 @@ export const drizzleFileRepository: FileRepository = {
         storageKey: input.storageKey,
         mimeType: input.mimeType,
         sizeBytes: input.sizeBytes,
+        contentHash: input.contentHash ?? null,
         status: 'pending',
       })
       .returning();
@@ -190,6 +195,24 @@ export const drizzleFileRepository: FileRepository = {
 
   async updateThumbnailKey(id, thumbnailKey) {
     await db.update(files).set({ thumbnailKey, updatedAt: new Date() }).where(eq(files.id, id));
+  },
+
+  async updateContentHash(id, contentHash) {
+    await db.update(files).set({ contentHash, updatedAt: new Date() }).where(eq(files.id, id));
+  },
+
+  async findByContentHash(ownerId, contentHash) {
+    return db
+      .select()
+      .from(files)
+      .where(
+        and(
+          eq(files.ownerId, ownerId),
+          eq(files.contentHash, contentHash),
+          eq(files.status, 'ready'),
+          eq(files.isDeleted, false),
+        ),
+      );
   },
 
   async updateScanStatus(id, scanStatus, isQuarantined) {

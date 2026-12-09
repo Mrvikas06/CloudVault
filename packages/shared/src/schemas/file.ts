@@ -10,6 +10,7 @@ export const fileItemSchema = z.object({
   name: z.string(),
   mimeType: z.string(),
   sizeBytes: z.number().nonnegative(),
+  contentHash: z.string().nullable().optional(),
   thumbnailKey: z.string().nullable().optional(),
   status: fileStatusSchema,
   scanStatus: fileScanStatusSchema.optional(),
@@ -24,6 +25,10 @@ export const presignUploadSchema = z.object({
   mimeType: z.string().trim().min(1, 'MIME type is required').max(150),
   sizeBytes: z.number().int().positive('File size must be greater than 0'),
   folderId: z.string().uuid().nullable().optional(),
+  contentHash: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/i)
+    .optional(),
 });
 
 export const confirmUploadSchema = z.object({

@@ -35,6 +35,7 @@ function createMockFileRecord(overrides: Partial<FileRecord> = {}): FileRecord {
     storageKey: 'u/sample.png',
     mimeType: 'image/png',
     sizeBytes: TINY_PNG_BUFFER.length,
+    contentHash: null,
     thumbnailKey: null,
     status: 'ready',
     scanStatus: 'pending',

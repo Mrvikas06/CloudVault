@@ -32,6 +32,7 @@ export const files = pgTable(
     storageKey: text('storage_key').notNull().unique(),
     mimeType: varchar('mime_type', { length: 150 }).notNull(),
     sizeBytes: bigint('size_bytes', { mode: 'number' }).notNull(),
+    contentHash: varchar('content_hash', { length: 64 }),
     thumbnailKey: text('thumbnail_key'),
     status: fileStatusEnum('status').notNull().default('pending'),
     scanStatus: fileScanStatusEnum('scan_status').notNull().default('pending'),
@@ -55,6 +56,7 @@ export const files = pgTable(
       table.isDeleted,
     ),
     index('files_scan_status_idx').on(table.scanStatus, table.isQuarantined),
+    index('files_owner_hash_idx').on(table.ownerId, table.contentHash),
   ],
 );
 

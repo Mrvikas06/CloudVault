@@ -162,6 +162,7 @@ function createIntegrationApp() {
         storageKey: input.storageKey,
         mimeType: input.mimeType,
         sizeBytes: input.sizeBytes,
+        contentHash: input.contentHash ?? null,
         thumbnailKey: null,
         status: 'pending',
         scanStatus: 'pending',
