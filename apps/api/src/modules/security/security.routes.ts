@@ -23,6 +23,10 @@ const totpCodeSchema = z.object({
   code: z.string().min(6).max(32),
 });
 
+const sessionIdParamsSchema = z.object({
+  id: z.string().uuid(),
+});
+
 const passwordResetRequestSchema = z.object({
   email: z.string().email(),
 });
@@ -193,6 +197,28 @@ export function createSecurityRouter(
       next(err);
     }
   });
+
+  router.delete(
+    '/sessions/:id',
+    requireAuth,
+    validateRequest({ params: sessionIdParamsSchema }),
+    async (req, res, next) => {
+      try {
+        const revoked = refreshRepo.revokeForUser
+          ? await refreshRepo.revokeForUser(req.params.id as string, req.user!.id)
+          : false;
+        if (!revoked) {
+          res.status(404).json({
+            error: { code: 'SESSION_NOT_FOUND', message: 'Active session not found' },
+          });
+          return;
+        }
+        res.status(200).json({ revoked: true });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
 
   return router;
 }
