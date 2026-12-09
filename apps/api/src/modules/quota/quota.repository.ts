@@ -1,5 +1,6 @@
 import { and, eq, sql } from 'drizzle-orm';
 import { db } from '../../db/index.js';
+import { fileVersions } from '../../db/schema/file-versions.js';
 import { files } from '../../db/schema/files.js';
 
 export interface StorageSummary {
@@ -23,8 +24,15 @@ export const drizzleQuotaRepository: QuotaRepository = {
       .from(files)
       .where(and(eq(files.ownerId, userId), eq(files.status, 'ready')));
 
+    const [versionRow] = await db
+      .select({
+        versionBytes: sql<number>`coalesce(sum(${fileVersions.sizeBytes}), 0)::bigint`,
+      })
+      .from(fileVersions)
+      .where(eq(fileVersions.ownerId, userId));
+
     return {
-      activeBytes: Number(row?.activeBytes ?? 0),
+      activeBytes: Number(row?.activeBytes ?? 0) + Number(versionRow?.versionBytes ?? 0),
       trashedBytes: Number(row?.trashedBytes ?? 0),
       fileCount: Number(row?.fileCount ?? 0),
     };
