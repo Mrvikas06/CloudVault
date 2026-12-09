@@ -13,6 +13,7 @@ import {
   createAccountSecurityService,
   drizzleAccountSecurityRepository,
 } from './account-security.service.js';
+import { type ApiKeyService, defaultApiKeyService } from './api-keys.service.js';
 import { createTotpService, drizzleTotpRepository, type TotpService } from './totp.service.js';
 
 const verifyConfirmSchema = z.object({
@@ -25,6 +26,10 @@ const totpCodeSchema = z.object({
 
 const sessionIdParamsSchema = z.object({
   id: z.string().uuid(),
+});
+
+const createApiKeySchema = z.object({
+  name: z.string().trim().min(2).max(80),
 });
 
 const passwordResetRequestSchema = z.object({
@@ -47,6 +52,7 @@ export function createSecurityRouter(
     userRepo: drizzleUserRepository,
   }),
   refreshRepo: RefreshTokenRepository = drizzleRefreshTokenRepository,
+  apiKeyService: ApiKeyService = defaultApiKeyService,
 ): Router {
   const router = Router();
   const limiter = createAuthRateLimiter();
@@ -214,6 +220,46 @@ export function createSecurityRouter(
           return;
         }
         res.status(200).json({ revoked: true });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  router.get('/api-keys', requireAuth, async (req, res, next) => {
+    try {
+      const result = await apiKeyService.listKeys(req.user!.id);
+      res.status(200).json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post(
+    '/api-keys',
+    requireAuth,
+    validateRequest({ body: createApiKeySchema }),
+    async (req, res, next) => {
+      try {
+        const result = await apiKeyService.createKey(
+          req.user!.id,
+          (req.body as { name: string }).name,
+        );
+        res.status(201).json(result);
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  router.delete(
+    '/api-keys/:id',
+    requireAuth,
+    validateRequest({ params: sessionIdParamsSchema }),
+    async (req, res, next) => {
+      try {
+        const result = await apiKeyService.revokeKey(req.user!.id, req.params.id as string);
+        res.status(200).json(result);
       } catch (err) {
         next(err);
       }
