@@ -3,6 +3,7 @@ export * from './collaboration.js';
 export * from './file-versions.js';
 export * from './files.js';
 export * from './folders.js';
+export * from './notifications.js';
 export * from './security.js';
 export * from './shares.js';
 export * from './tags.js';
