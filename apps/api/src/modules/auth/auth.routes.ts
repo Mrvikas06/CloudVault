@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { requireAuth } from '../../middleware/auth.js';
 import { type AuthRateLimitOptions, createAuthRateLimiter } from '../../middleware/rate-limit.js';
 import { validateRequest } from '../../middleware/validate.js';
+import { createTotpService, drizzleTotpRepository } from '../security/totp.service.js';
 import { drizzleUserRepository } from '../users/user.repository.js';
 import { createAuthController } from './auth.controller.js';
 import { drizzleRefreshTokenRepository } from './auth.repository.js';
@@ -12,6 +13,10 @@ export function createAuthRouter(
   authService = createAuthService({
     userRepo: drizzleUserRepository,
     refreshRepo: drizzleRefreshTokenRepository,
+    totpService: createTotpService({
+      totpRepo: drizzleTotpRepository,
+      userRepo: drizzleUserRepository,
+    }),
   }),
   rateLimitOptions?: AuthRateLimitOptions,
 ): Router {

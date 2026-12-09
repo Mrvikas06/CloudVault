@@ -9,12 +9,14 @@ import { config } from '../../config/index.js';
 import { signAccessToken } from '../../lib/jwt.js';
 import { hashPassword, verifyPassword } from '../../lib/password.js';
 import { AppError } from '../../middleware/error-handler.js';
+import { type TotpService } from '../security/totp.service.js';
 import { toPublicUser, type UserRepository } from '../users/user.repository.js';
 import { type RefreshTokenRepository } from './auth.repository.js';
 
 export interface AuthServiceDeps {
   userRepo: UserRepository;
   refreshRepo: RefreshTokenRepository;
+  totpService?: TotpService;
 }
 
 export interface AuthSessionResult extends AuthResponse {
@@ -25,7 +27,7 @@ function hashRefreshToken(rawToken: string): string {
   return crypto.createHash('sha256').update(rawToken).digest('hex');
 }
 
-export function createAuthService({ userRepo, refreshRepo }: AuthServiceDeps) {
+export function createAuthService({ userRepo, refreshRepo, totpService }: AuthServiceDeps) {
   async function issueSession(
     userId: string,
     email: string,
@@ -78,6 +80,19 @@ export function createAuthService({ userRepo, refreshRepo }: AuthServiceDeps) {
       const valid = await verifyPassword(input.password, record.passwordHash);
       if (!valid) {
         throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
+      }
+
+      if (totpService) {
+        const totpStatus = await totpService.getStatus(record.id);
+        if (totpStatus.enabled) {
+          if (!input.totpCode) {
+            throw new AppError(403, 'TOTP_REQUIRED', 'Two-factor authentication code required');
+          }
+          const verified = await totpService.verifyChallenge(record.id, input.totpCode);
+          if (!verified) {
+            throw new AppError(401, 'INVALID_TOTP_CODE', 'Invalid two-factor code');
+          }
+        }
       }
 
       const user = toPublicUser(record);
