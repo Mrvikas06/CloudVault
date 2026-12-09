@@ -3,6 +3,7 @@ import { Users } from 'lucide-react';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ListSkeleton } from '@/components/ui/skeleton';
 import { listSharedWithMeRequest } from './collaboration.api';
+import { RoleBadge } from './RoleBadge';
 
 export function SharedWithMePage() {
   const sharedQuery = useQuery({
@@ -41,9 +42,7 @@ export function SharedWithMePage() {
                   Shared by {item.ownerEmail ?? 'teammate'} • {item.resourceType}
                 </p>
               </div>
-              <span className="rounded-full bg-surface-subtle px-2.5 py-0.5 font-medium capitalize text-foreground">
-                {item.role}
-              </span>
+              <RoleBadge role={item.role} />
             </li>
           ))}
         </ul>
