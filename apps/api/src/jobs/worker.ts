@@ -2,6 +2,7 @@ import { type Job, Worker } from 'bullmq';
 import { createRedisConnection } from '../lib/redis.js';
 import { moveToDeadLetterQueue } from './dlq.js';
 import { runConsistencyCheckJob } from './processors/consistency-checker.js';
+import { runEmailDigestJob } from './processors/email-digest.js';
 import { runMalwareScanJob } from './processors/malware-scan.js';
 import { runOrphanCleanupJob } from './processors/orphan-cleanup.js';
 import { runThumbnailJob } from './processors/thumbnail.js';
@@ -40,6 +41,9 @@ export async function processMaintenanceJob(job: Job<MaintenanceJobPayload>): Pr
       return;
     case 'consistency-check':
       await runConsistencyCheckJob();
+      return;
+    case 'email-digest':
+      await runEmailDigestJob();
       return;
     default:
       throw new Error(`Unknown maintenance job: ${job.name}`);
