@@ -9,9 +9,14 @@ import {
   createAccountSecurityService,
   drizzleAccountSecurityRepository,
 } from './account-security.service.js';
+import { createTotpService, drizzleTotpRepository, type TotpService } from './totp.service.js';
 
 const verifyConfirmSchema = z.object({
   token: z.string().min(10),
+});
+
+const totpCodeSchema = z.object({
+  code: z.string().min(6).max(32),
 });
 
 const passwordResetRequestSchema = z.object({
@@ -28,6 +33,10 @@ export function createSecurityRouter(
     securityRepo: drizzleAccountSecurityRepository,
     userRepo: drizzleUserRepository,
     emailService: defaultEmailService,
+  }),
+  totpService: TotpService = createTotpService({
+    totpRepo: drizzleTotpRepository,
+    userRepo: drizzleUserRepository,
   }),
 ): Router {
   const router = Router();
@@ -82,6 +91,60 @@ export function createSecurityRouter(
       try {
         const { token, newPassword } = req.body as { token: string; newPassword: string };
         const result = await accountSecurityService.resetPassword(token, newPassword);
+        res.status(200).json(result);
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  router.get('/totp/status', requireAuth, async (req, res, next) => {
+    try {
+      const status = await totpService.getStatus(req.user!.id);
+      res.status(200).json(status);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/totp/setup', requireAuth, limiter, async (req, res, next) => {
+    try {
+      const result = await totpService.setupTotp(req.user!.id);
+      res.status(200).json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post(
+    '/totp/enable',
+    requireAuth,
+    limiter,
+    validateRequest({ body: totpCodeSchema }),
+    async (req, res, next) => {
+      try {
+        const result = await totpService.enableTotp(
+          req.user!.id,
+          (req.body as { code: string }).code,
+        );
+        res.status(200).json(result);
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  router.post(
+    '/totp/disable',
+    requireAuth,
+    limiter,
+    validateRequest({ body: totpCodeSchema }),
+    async (req, res, next) => {
+      try {
+        const result = await totpService.disableTotp(
+          req.user!.id,
+          (req.body as { code: string }).code,
+        );
         res.status(200).json(result);
       } catch (err) {
         next(err);
