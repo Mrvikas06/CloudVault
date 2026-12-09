@@ -40,6 +40,12 @@ const envSchema = z.object({
     .transform((v) => v !== 'false'),
   CLAMAV_HOST: z.string().min(1).default('localhost'),
   CLAMAV_PORT: z.coerce.number().int().positive().default(3310),
+  SMTP_HOST: z.string().min(1).default('localhost'),
+  SMTP_PORT: z.coerce.number().int().positive().default(1025),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
+  SMTP_FROM: z.string().email().default('noreply@cloudvault.local'),
+  APP_BASE_URL: z.string().url().default('http://localhost:5173'),
 });
 
 export function loadEnv(raw: NodeJS.ProcessEnv = process.env) {

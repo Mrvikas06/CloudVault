@@ -39,4 +39,12 @@ export const config = {
     host: env.CLAMAV_HOST,
     port: env.CLAMAV_PORT,
   },
+  email: {
+    host: env.SMTP_HOST,
+    port: env.SMTP_PORT,
+    user: env.SMTP_USER,
+    pass: env.SMTP_PASS,
+    from: env.SMTP_FROM,
+    appBaseUrl: env.APP_BASE_URL,
+  },
 } as const;
