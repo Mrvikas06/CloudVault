@@ -14,6 +14,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -21,6 +22,7 @@ import { FolderTree } from '@/features/folders/FolderTree';
 import { UsageMeter } from '@/features/quota/UsageMeter';
 import { cn } from '@/lib/utils';
 import { useDriveStore } from '@/stores/drive.store';
+import { useUploadStore } from '@/stores/upload.store';
 
 export type NavSection =
   | 'drive'
@@ -66,6 +68,10 @@ export function Sidebar({
   mobileOpen,
   onCloseMobile,
 }: SidebarProps) {
+  const uploadInputRef = useRef<HTMLInputElement | null>(null);
+  const enqueueFiles = useUploadStore((s) => s.enqueueFiles);
+  const currentFolderId = useDriveStore((s) => s.currentFolderId);
+
   const renderNav = (isCollapsed: boolean) => (
     <div className="flex h-full flex-col bg-surface-subtle">
       {/* Brand header */}
@@ -110,17 +116,42 @@ export function Sidebar({
 
       {/* Primary CTA */}
       <div className="p-3">
+        <input
+          ref={uploadInputRef}
+          type="file"
+          multiple
+          className="hidden"
+          onChange={(e) => {
+            const list = Array.from(e.target.files ?? []);
+            if (list.length > 0) {
+              onSelectSection('drive');
+              enqueueFiles(list, currentFolderId);
+              onCloseMobile();
+            }
+            e.target.value = '';
+          }}
+        />
         {isCollapsed ? (
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button size="icon" className="w-full" aria-label="New upload">
+              <Button
+                type="button"
+                size="icon"
+                className="w-full"
+                aria-label="New upload"
+                onClick={() => uploadInputRef.current?.click()}
+              >
                 <Plus className="h-4 w-4" />
               </Button>
             </TooltipTrigger>
             <TooltipContent side="right">New upload</TooltipContent>
           </Tooltip>
         ) : (
-          <Button className="w-full justify-start gap-2 font-medium">
+          <Button
+            type="button"
+            className="w-full justify-start gap-2 font-medium"
+            onClick={() => uploadInputRef.current?.click()}
+          >
             <Plus className="h-4 w-4" />
             <span>New upload</span>
           </Button>

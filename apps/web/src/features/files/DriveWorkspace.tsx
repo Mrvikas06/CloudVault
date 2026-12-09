@@ -300,7 +300,12 @@ export function DriveWorkspace({ section, searchQuery, viewMode }: DriveWorkspac
           </span>
         </div>
       ) : filteredFolders.length === 0 && filteredFiles.length === 0 ? (
-        <EmptyWorkspace section={section} searchQuery={searchQuery} />
+        <EmptyWorkspace
+          section={section}
+          searchQuery={searchQuery}
+          onUploadFiles={(files) => enqueueFiles(files, currentFolderId)}
+          onNewFolder={() => setNewFolderOpen(true)}
+        />
       ) : (
         <div className="space-y-4">
           {filteredFolders.length > 0 && (

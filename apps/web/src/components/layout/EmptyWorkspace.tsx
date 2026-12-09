@@ -1,4 +1,5 @@
 import { FolderPlus, UploadCloud } from 'lucide-react';
+import { useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { type NavSection } from './Sidebar';
 
@@ -44,10 +45,18 @@ const EMPTY_COPY: Record<NavSection, { title: string; description: string }> = {
 interface EmptyWorkspaceProps {
   section: NavSection;
   searchQuery: string;
+  onUploadFiles?: (files: File[]) => void;
+  onNewFolder?: () => void;
 }
 
-export function EmptyWorkspace({ section, searchQuery }: EmptyWorkspaceProps) {
+export function EmptyWorkspace({
+  section,
+  searchQuery,
+  onUploadFiles,
+  onNewFolder,
+}: EmptyWorkspaceProps) {
   const copy = EMPTY_COPY[section];
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center rounded-lg border border-dashed border-border bg-surface-subtle/40 px-6 py-16 text-center">
@@ -62,11 +71,24 @@ export function EmptyWorkspace({ section, searchQuery }: EmptyWorkspaceProps) {
       </p>
       {section === 'drive' && !searchQuery && (
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-          <Button size="sm">
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            className="hidden"
+            onChange={(e) => {
+              const list = Array.from(e.target.files ?? []);
+              if (list.length > 0) {
+                onUploadFiles?.(list);
+              }
+              e.target.value = '';
+            }}
+          />
+          <Button type="button" size="sm" onClick={() => fileInputRef.current?.click()}>
             <UploadCloud className="h-4 w-4" />
             <span>Upload files</span>
           </Button>
-          <Button variant="outline" size="sm">
+          <Button type="button" variant="outline" size="sm" onClick={onNewFolder}>
             <FolderPlus className="h-4 w-4" />
             <span>New folder</span>
           </Button>
